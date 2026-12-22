@@ -1,0 +1,15 @@
+# MATLAB autosave & temporary files
+*.asv
+*.m~
+matlab_crash_dump.*
+
+# Microsoft Office lock/temp files
+~$*.xlsx
+~$*.xls
+~$*.docx
+~$*.pptx
+
+# OS metadata files
+Thumbs.db
+.DS_Store
+desktop.ini
