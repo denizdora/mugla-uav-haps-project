@@ -1,5 +1,7 @@
 # 20-Minute Group Presentation Plan (2 Students)
 
+> **Auto-generated document:** All calculated numbers below are pulled directly from [`outputs/metrics.json`](../outputs/metrics.json) by [`matlab/generate_docs.m`](../matlab/generate_docs.m). To update slide wording, edit [`docs/templates/presentation_plan_2_students.md.tpl`](templates/presentation_plan_2_students.md.tpl).
+
 **Project:** Forest Fire Monitoring via UAV–HAPS (Muğla, Türkiye)  
 **Total Duration:** **20 minutes** (**10:00 per student** + Q&A buffer)  
 **Slide Count:** **18 slides** (~1.1 min/slide average)  
@@ -23,14 +25,14 @@
 | # | Slide Title | Time | Visual / Figure | Key Talking Points |
 |---:|---|---:|---|---|
 | 1 | Title & Team Split | 0:35 | Clean cover slide | Introduce Project 1 (Muğla forest fire monitoring), 2-student role split, MATLAB simulation architecture (`params_config.m` → `run_all_analyses.m`). |
-| 2 | Mission Scenario & Service Demand | 1:00 | System block diagram | 4 UAVs (5 Mbit/s net each = 20 Mbit/s net; +5% framing = **21.0 Mbit/s** info) → HAPS (20 km MSL) → Muğla Fire Mgmt Center (`h_GS = 0.66 km`). Explain why coverage-less forest needs HAPS. |
-| 3 | Muğla Operating Area & Altitudes | 1:10 | **`fig1_scenario_geometry_mugla.png`** | Point out the 4 named UAVs (Ula, Gökova, Marmaris, Köyceğiz at 2.5 km MSL), P1/P2/P3 candidates, single MSL datum, and **rain-layer asymmetry** (`h_rain = 3.2 km`). |
+| 2 | Mission Scenario & Service Demand | 1:00 | System block diagram | 4 UAVs (5.00 Mbit/s net each = 20.00 Mbit/s net; +5% framing = **21.00 Mbit/s** info) → HAPS (20.0 km MSL) → Muğla Fire Mgmt Center (`h_GS = 0.660 km`). Explain why coverage-less forest needs HAPS. |
+| 3 | Muğla Operating Area & Altitudes | 1:10 | **`fig1_scenario_geometry_mugla.png`** | Point out the 4 named UAVs (Ula, Gökova, Marmaris, Köyceğiz at 2.500 km MSL), P1/P2/P3 candidates, single MSL datum, and **rain-layer asymmetry** (`h_rain = 3.2 km`). |
 | 4 | Station-Keeping Envelope | 0:55 | ITU-R F.2439-0 cylinder sketch | Explain `R_HAPS = 3.0 km`, `A = 19.5–20.5 km`. Show worst-case P1 drift: UAV 4 `el` drops `30.80° → 27.68°` (`d = 34.05 → 36.90 km`), GS `el` drops `37.57° → 33.77°`. |
 | 5 | **Worked Calc #1: Geometry & Delay** | 1:25 | Equation + summary table | Walk through UAV 4 (P1): flat `34.00 km` vs. spherical `34.05 km` (`-0.130%` error), `θ = 30.80°`, `ζ = 59.20°`. Compute total one-way delay: `0.1136 + 0.1055 = 0.2191 ms` (range `0.1195–0.2377 ms`). |
-| 6 | UAV & HAPS Platform Selection | 1:15 | Week 4 comparison table | Compare Balloon (drifts—rejected) vs. Airship (high power, $v^3$ wind penalty) vs. Zephyr-class (100 W, tight) vs. **Sunglider-class (300 W, selected)**. Distinguish UAV/HALE/HAPS definitions! |
-| 7 | Airship Wind Penalty & Hardware | 1:00 | **`fig2_haps_power_and_wind.png` (Right)** | Highlight `P ∝ v³`: doubling wind from 10→20 m/s jumps airship power **8× (1.5 kW → 12.0 kW)**. Briefly list UAV patch (`6 dBi`, 2 W) & HAPS/GS dishes (`0.15 m / 0.45 m`). |
+| 6 | UAV & HAPS Platform Selection | 1:15 | Week 4 comparison table | Compare Balloon (drifts—rejected) vs. Airship (high power, `v³` wind penalty) vs. Zephyr-class (100 W, tight) vs. **Sunglider-class (300 W, selected)**. Distinguish UAV/HALE/HAPS definitions! |
+| 7 | Airship Wind Penalty & Hardware | 1:00 | **`fig2_haps_power_and_wind.png` (Right)** | Highlight `P ∝ v³`: doubling wind from 10→20 m/s jumps airship power **8× (1.5 kW → 12.0 kW)**. Briefly list UAV patch (`6.0 dBi`, 2.00 W) & HAPS/GS dishes (`0.15 m / 0.45 m`). |
 | 8 | HAPS Payload DC Power Comparison | 1:05 | **`fig2_haps_power_and_wind.png` (Left)** | Show stacked DC bars for **A1 (73.86 W)**, **A2 (81.82 W)**, **A3 (73.18 W)** against Zephyr (100 W), Loon (150 W), Sunglider (300 W). Emphasize PA back-off & DC-DC loss. |
-| 9 | **Worked Calc #2: DC & Night Battery** | 1:15 | Step-by-step math card | Show A1 bottom-up sum (`1 + 12 + 25 + 15 + 12 = 65 W / 0.88 = 73.86 W` = **24.6%** of Sunglider 300 W). Compute 12 h night energy at 80% DoD: `73.86 × 12 / 0.80 = 1.108 kWh` (**4.43 kg** Li-ion). Hand off to Student 2! |
+| 9 | **Worked Calc #2: DC & Night Battery** | 1:15 | Step-by-step math card | Show A1 bottom-up sum (`1.00 + 12.0 + 25.0 + 15.0 + 12.0 = 65.00 W / 0.88 = 73.86 W` = **24.6%** of Sunglider 300 W). Compute 12 h night energy at 80% DoD: `73.86 × 12 / 0.80 = 1.108 kWh` (**4.43 kg** Li-ion). Hand off to Student 2! |
 
 ---
 
@@ -39,13 +41,13 @@
 | # | Slide Title | Time | Visual / Figure | Key Talking Points |
 |---:|---|---:|---|---|
 | 10 | ITU Region 1 & Türkiye Regulations | 1:00 | Band map / compliance table | **Critical note:** Türkiye is ITU **Region 1** → exclude 21.4–22 & 24.25–27.5 GHz! Justify **2.55 GHz** (WRC-23 HIBS / CEPT) and **31.15 GHz** (WRC-19 Res. 167; protect 31.3–31.8 GHz passive). Mention BTK/SHGM permits. |
-| 11 | **Worked Calc #3: Access BW & FDMA/TDMA** | 1:25 | **`fig3_fdma_vs_tdma_and_spectrum.png`** | Compute `R_s = 5.25 / (0.75×2) = 3.50 Msym/s`, `B_occ = 3.50×1.25 = 4.375 MHz` → 4 × 5.0 MHz = **20.0 MHz**. Contrast with TDMA: **8.64 W peak (+6.35 dB)** & **52.85 μs** guard time → justify **FDMA**. |
-| 12 | UAV → HAPS Access Link Budgets | 1:00 | Access summary table + **`fig4_uav_position_sweep.png`** | Present UAV 1–4 margins (**15.56–21.03 dB**). Point out warm-Earth ground-looking `T_a = 290 K` (`T_sys = 638.9 K`, `G/T = -16.05 dB/K`) and why 2.55 GHz ignores 50 mm/h rain (`-0.02 dB`). |
-| 13 | **Worked Calc #4: Feeder G/T & Margin** | 1:30 | Line-by-line F1 budget table | Step through **HAPS→GS F1 (31.15 GHz, P1)**: `EIRP = -6.02 - 1.50 + 31.58 = 24.06 dBW`; `T_sys = 45 + 75.1 + 213.5 = 333.6 K` → `G/T = 16.24 dB/K` (clear). Highlight **no double-counting** of `L_feed` or `NF`! Result: **36.30 dB** clear / **22.55 dB** @15 mm/h. |
-| 14 | Rain Attenuation & Sky-Noise Rise | 1:10 | **`fig5_rain_impact_comparison.png`** | Compare **P.618** vs **Uniform Layer** at 31.15 GHz: at 50 mm/h, P.618 gives `28.00 dB` (`+6.10 dB` margin) while uniform gives `39.19 dB` (`-5.09 dB` outage!). Show `T_a` rising from `45 K → 264.7 K`. |
-| 15 | All Alternatives: Positions (P1–P3) | 1:00 | **`fig6_alternative_designs_matrix.png` (A)** | Compare **P1** (balanced), **P2** (above GS: `90°`, `+14.78 dB` @50 mm/h, outer UAV drops to `12.11 dB`), and **P3** (fire edge: GS fails at `-3.60 dB` @50 mm/h!). |
-| 16 | All Alternatives: Bands & Power/Dish | 1:10 | **`fig6_alternative_designs_matrix.png` (B & C)** | **F1–F4:** F2 (16QAM) halves BW (`8.75 MHz`) for -4 dB margin; F3 (38.5 GHz) fails @50 mm/h (`-1.82 dB`); F4 (2.15 GHz) immune to rain (`35.26 dB`) but needs huge **0.60 m / 1.20 m** dishes! **A1–A3:** A2 (+3.6 dB, 81.8 W) vs A3 (+2.0 dB, 73.2 W, 0.9 m GS dish). |
-| 17 | Coverage Boundary Analysis | 1:00 | **`fig7_coverage_boundaries.png`** | Prove the Week 4 takeaway: **geometric 15° radius = 70.5 km (15,614 km²)**, but usable **50 mm/h link radius is only 34.0 km (F1)** and **22.5 km (F3)** (misses GS!). |
+| 11 | **Worked Calc #3: Access BW & FDMA/TDMA** | 1:25 | **`fig3_fdma_vs_tdma_and_spectrum.png`** | Compute `R_s = 5.25 / (0.75×2) = 3.500 Msym/s`, `B_occ = 3.500×1.25 = 4.375 MHz` → 4 × 5.0 MHz = **20.00 MHz**. Contrast with TDMA: **8.64 W peak (+6.35 dB)** & **52.85 μs** guard time → justify **FDMA**. |
+| 12 | UAV → HAPS Access Link Budgets | 1:00 | Access summary table + **`fig4_uav_position_sweep.png`** | Present UAV 1–4 margins (**15.56–21.03 dB**). Point out warm-Earth ground-looking `T_a = 290.0 K` (`T_sys = 638.9 K`, `G/T = -16.05 dB/K`) and why 2.55 GHz ignores 50 mm/h rain (`-0.01 dB`). |
+| 13 | **Worked Calc #4: Feeder G/T & Margin** | 1:30 | Line-by-line F1 budget table | Step through **HAPS→GS F1 (31.15 GHz, P1)**: `EIRP = -6.02 - 1.50 + 31.58 = 24.06 dBW`; `T_sys = 45.0 + 75.1 + 213.5 = 333.6 K` → `G/T = 16.24 dB/K` (clear). Highlight **no double-counting** of `L_feed` or `NF`! Result: **36.30 dB** clear / **22.55 dB** @15 mm/h. |
+| 14 | Rain Attenuation & Sky-Noise Rise | 1:10 | **`fig5_rain_impact_comparison.png`** | Compare **P.618** vs **Uniform Layer** at 31.15 GHz: at 50 mm/h, P.618 gives `28.00 dB` (`6.10 dB` margin) while uniform gives `39.19 dB` (`-5.09 dB`!). Show `T_a` rising from `45.0 K → 264.7 K`. |
+| 15 | All Alternatives: Positions (P1–P3) | 1:00 | **`fig6_alternative_designs_matrix.png` (A)** | Compare **P1** (balanced), **P2** (above GS: `90.00°`, `14.78 dB` @50 mm/h, outer UAV drops to `12.11 dB`), and **P3** (fire edge: GS `-3.60 dB` @50 mm/h!). |
+| 16 | All Alternatives: Bands & Power/Dish | 1:10 | **`fig6_alternative_designs_matrix.png` (B & C)** | **F1–F4:** F2 (16QAM) halves BW (`8.75 MHz`); F3 (38.50 GHz) gives `-1.82 dB` @50 mm/h; F4 (2.15 GHz) immune to rain (`35.26 dB`) but needs **0.60 m / 1.20 m** dishes! **A1–A3:** A2 (`81.82 W`, `9.67 dB`) vs A3 (`73.18 W`, `8.14 dB`, 0.90 m GS dish). |
+| 17 | Coverage Boundary Analysis | 1:00 | **`fig7_coverage_boundaries.png`** | Prove the Week 4 takeaway: **geometric 15° radius = 70.50 km (15,614 km²)**, but usable **50 mm/h link radius is only 34.0 km (F1)** and **22.5 km (F3)**. |
 | 18 | Conclusions & Live MATLAB Demo | 0:45 | Summary + key KPIs | Restate winning baseline (`P1 + Sunglider + 2.55 GHz FDMA + 31.15 GHz QPSK + A1`). Offer to live-tweak `params_config.m` during Q&A. |
 
 ---
@@ -53,7 +55,7 @@
 ## Transition Cue & Rehearsal Tips
 
 * **Smooth Handoff (at 10:00, Slide 9 → 10):** Student 1 closes with: *"So with 73.86 W payload DC draw and a 4.43 kg night battery fitting easily inside a Sunglider-class HALE HAPS, I'll hand over to [Name] to cover the ITU regulations, link budgets, rain performance, and alternative design trade-offs."*
-* **Backup Demo:** Have `matlab/params_config.m` open in MATLAB in case the instructor asks *"what happens if you double rain rate or swap to 16QAM?"* — changing one line and running `run_all_analyses` updates every table and figure automatically.
+* **Backup Demo:** Have `matlab/params_config.m` open in MATLAB in case the instructor asks *"what happens if you double rain rate or swap to 16QAM?"* — changing one line and running `run_all_analyses` updates every table, figure, and Markdown document automatically.
 
 ---
 
@@ -66,8 +68,8 @@
 3. **"Why not use 21.4–22 GHz or 24.25–27.5 GHz?"**  
    Those WRC-19 HAPS bands apply **only to ITU Region 2 (Americas)**. Türkiye is in **Region 1**, so we use 31.0–31.3 GHz (Res. 167), 38.0–39.5 GHz, and HIBS sub-6 GHz bands.
 4. **"Can a balloon or fixed-wing HAPS hover motionless?"**  
-   *No.* Balloons drift with stratospheric winds (changing altitude only to pick favorable wind layers). Fixed-wing solar HALE aircraft must fly continuously in a bounded loiter circle (`R_HAPS = 3 km`) to generate aerodynamic lift.
-5. **"Does a 70 km geometric radius guarantee service everywhere inside?"**  
-   *No.* Geometry only checks line-of-sight above `θ_min`. Antenna beam pointing, thermal noise, atmospheric absorption, rain fade, and sky-noise rise cut the **50 mm/h usable radius** from **70.5 km down to 34.0 km (F1)** or **22.5 km (F3)**.
+   *No.* Balloons drift with stratospheric winds (changing altitude only to pick favorable wind layers). Fixed-wing solar HALE aircraft must fly continuously in a bounded loiter circle (`R_HAPS = 3.0 km`) to generate aerodynamic lift.
+5. **"Does a 70.50 km geometric radius guarantee service everywhere inside?"**  
+   *No.* Geometry only checks line-of-sight above `θ_min`. Antenna beam pointing, thermal noise, atmospheric absorption, rain fade, and sky-noise rise cut the **50 mm/h usable radius** from **70.50 km down to 34.0 km (F1)** or **22.5 km (F3)**.
 6. **"Does a 67-day Zephyr flight record prove commercial service availability?"**  
    *No.* Time aloft ≠ useful mission time ≠ service availability (which depends on payload power, ground support, airspace permissions, maintenance, and replacement cycles).

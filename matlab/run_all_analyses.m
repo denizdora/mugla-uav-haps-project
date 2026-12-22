@@ -923,6 +923,35 @@ fprintf('Saved report summary to: %s\n', log_path);
 close all;
 
 %% ========================================================================
+%% PHASE 7: EXPORT STRUCTURED METRICS (metrics.json) & RENDER MARKDOWN DOCS
+%% ========================================================================
+% Builds a complete snapshot of every scalar value and Markdown table from
+% this MATLAB run, saves outputs/metrics.json, and renders README.md and
+% docs/*.md from docs/templates/*.tpl (asserting zero unresolved tokens).
+M = build_metrics_struct(P, geom_uav, geom_gs, ...
+    g_u4_nom, g_u4_far, g_u4_maxd, g_gs_nom, g_gs_far, g_gs_maxd, ...
+    pwr_ap, Rs_fdma_Hz, Bocc_fdma_Hz, Btot_fdma_Hz, ...
+    Rs_tdma_Hz, Bocc_tdma_Hz, Pt_tdma_W, tdma_pwr_pen_dB, dt_diff_us, ...
+    lb_u4_clr, lb_u4_r50, lb_gs_clr, lb_gs_r15, lb_gs_r50, ...
+    x_sweep, d_sweep, el_sweep, x_uav_max_link_km, ...
+    tau_min_ms, tau_all_p1, tau_max_ms, ...
+    pos_summary, freq_summary, ap_summary, R_sw, mrg_f_p618, mrg_f1_unif);
+
+json_path = fullfile(P.out_dir, 'metrics.json');
+try
+    json_text = jsonencode(M, 'PrettyPrint', true);
+catch
+    json_text = jsonencode(M);
+end
+fid_json = fopen(json_path, 'w', 'n', 'UTF-8');
+assert(fid_json > 0, 'Could not open metrics.json for writing.');
+fwrite(fid_json, json_text, 'char');
+fclose(fid_json);
+fprintf('Exported structured metrics: %s\n', json_path);
+
+generate_docs(M);
+
+%% ========================================================================
 %% LOCAL HELPER FUNCTIONS
 %% ========================================================================
 function force_light_theme(fig_handle)
@@ -989,4 +1018,508 @@ function save_fig(fig_handle, out_path)
         print(fig_handle, out_path, '-dpng', '-r300');
     end
     close(fig_handle);
+end
+
+function M = build_metrics_struct(P, geom_uav, geom_gs, ...
+    g_u4_nom, g_u4_far, g_u4_maxd, g_gs_nom, g_gs_far, g_gs_maxd, ...
+    pwr_ap, Rs_fdma_Hz, Bocc_fdma_Hz, Btot_fdma_Hz, ...
+    Rs_tdma_Hz, Bocc_tdma_Hz, Pt_tdma_W, tdma_pwr_pen_dB, dt_diff_us, ...
+    lb_u4_clr, lb_u4_r50, lb_gs_clr, lb_gs_r15, lb_gs_r50, ...
+    x_sweep, d_sweep, el_sweep, x_uav_max_link_km, ...
+    tau_min_ms, tau_all_p1, tau_max_ms, ...
+    pos_summary, freq_summary, ap_summary, R_sw, mrg_f_p618, mrg_f1_unif)
+    % Packages all computed scalars and formatted Markdown tables into struct M
+    % for export to outputs/metrics.json and rendering via generate_docs.m.
+
+    nl = sprintf('\n');
+    n_uav = P.num_uavs;
+    n_pos = numel(P.haps_positions);
+    n_ap  = numel(P.aperture_options);
+    n_fo  = numel(P.feeder_options);
+    fmt_xy = @(xy) sprintf('[%.4g, %.4g]', xy(1), xy(2));
+    fmt_signed = @(v) sprintf('%+.2f', v);
+
+    % Helper: max tolerable rain rate string
+    max_r_str = @(curve) local_max_rain_str(R_sw, curve);
+
+    % Exact geometric centers of the UAV constellation
+    uav_centroid = mean(P.uav_pos_km, 1);
+    five_node_centroid = mean([P.gs_pos_km; P.uav_pos_km], 1);
+    minimax_xy = fminsearch(@(pt) max(hypot(P.uav_pos_km(:,1) - pt(1), ...
+                                            P.uav_pos_km(:,2) - pt(2))), ...
+                            uav_centroid, optimset('TolX', 1e-6, 'TolFun', 1e-6));
+
+    %% --- 1. Service, Constants & Coordinates ---
+    M.RE_KM             = sprintf('%.1f', P.Re_km);
+    M.NUM_UAVS          = sprintf('%d', n_uav);
+    M.RB_NET_UAV_MBPS   = sprintf('%.2f', P.Rb_net_per_uav / 1e6);
+    M.RB_AGG_NET_MBPS   = sprintf('%.2f', P.Rb_agg_net / 1e6);
+    M.OVERHEAD_PCT      = sprintf('%.0f', P.framing_overhead * 100);
+    M.OVERHEAD_MULT     = sprintf('%.2f', 1 + P.framing_overhead);
+    M.RB_INFO_UAV_MBPS  = sprintf('%.2f', P.Rb_info_per_uav / 1e6);
+    M.RB_AGG_INFO_MBPS  = sprintf('%.2f', P.Rb_agg_info / 1e6);
+
+    M.GS_XY             = fmt_xy(P.gs_pos_km);
+    M.GS_LAT_DEG        = sprintf('%.4f', P.gs_lat_deg);
+    M.GS_LON_DEG        = sprintf('%.4f', P.gs_lon_deg);
+    M.H_GS_KM           = sprintf('%.3f', P.h_gs_km);
+    M.H_UAV_KM          = sprintf('%.3f', P.h_uav_km);
+    M.H_HAPS_KM         = sprintf('%.1f', P.H_haps_km);
+    M.R_HAPS_KM         = sprintf('%.1f', P.R_haps_km);
+    M.A_MIN_KM          = sprintf('%.1f', P.A_min_km);
+    M.A_MAX_KM          = sprintf('%.1f', P.A_max_km);
+    M.H_RAIN_KM         = sprintf('%.1f', P.h_rain_km);
+    M.DH_RAIN_UAV_KM    = sprintf('%.1f', max(0, P.h_rain_km - P.h_uav_km));
+    M.DH_RAIN_GS_KM     = sprintf('%.2f', max(0, P.h_rain_km - P.h_gs_km));
+
+    % UAV coordinate bullet list
+    u_lines = cell(1, n_uav);
+    for iu = 1:n_uav
+        u_lines{iu} = sprintf('  * %s: `[%+.4g, %+.4g]` km', ...
+            P.uav_names{iu}, P.uav_pos_km(iu,1), P.uav_pos_km(iu,2));
+    end
+    M.UAV_COORDS_BULLETS = strjoin(u_lines, nl);
+
+    M.P1_ID = P.haps_positions(1).id; M.P1_XY = fmt_xy(P.haps_positions(1).pos_km);
+    M.P2_ID = P.haps_positions(2).id; M.P2_XY = fmt_xy(P.haps_positions(2).pos_km);
+    M.P3_ID = P.haps_positions(3).id; M.P3_XY = fmt_xy(P.haps_positions(3).pos_km);
+
+    M.UAV_CENTROID_XY       = fmt_xy(uav_centroid);
+    M.UAV_CENTROID_GS_KM    = sprintf('%.2f', norm(uav_centroid - P.gs_pos_km));
+    M.FIVE_NODE_CENTROID_XY = fmt_xy(five_node_centroid);
+    M.UAV_MINIMAX_XY        = fmt_xy(minimax_xy);
+    M.UAV_MINIMAX_GS_KM     = sprintf('%.2f', norm(minimax_xy - P.gs_pos_km));
+
+    %% --- 2. Geometry & Station-Keeping Scalars ---
+    all_err = []; all_el = []; gs_lrains = [];
+    for ip = 1:n_pos
+        for iu = 1:n_uav
+            all_err(end+1) = abs(geom_uav{ip,iu}.flat_err_pct); %#ok<AGROW>
+            all_el(end+1)  = geom_uav{ip,iu}.el_sph_deg;        %#ok<AGROW>
+        end
+        all_err(end+1)   = abs(geom_gs{ip}.flat_err_pct); %#ok<AGROW>
+        all_el(end+1)    = geom_gs{ip}.el_sph_deg;        %#ok<AGROW>
+        gs_lrains(end+1) = geom_gs{ip}.L_rain_km;         %#ok<AGROW>
+    end
+    p1_uav_lrains = cellfun(@(g) g.L_rain_km, geom_uav(1,:));
+    p1_uav_els    = cellfun(@(g) g.el_sph_deg, geom_uav(1,:));
+
+    M.MAX_FLAT_ERR_ABS_PCT = sprintf('%.3f', max(all_err));
+    M.MIN_EL_ALL_DEG       = sprintf('%.1f', min(all_el));
+    M.P1_UAV_EL_MIN_DEG    = sprintf('%.1f', min(p1_uav_els));
+    M.P1_UAV_LRAIN_MIN_KM  = sprintf('%.2f', min(p1_uav_lrains));
+    M.P1_UAV_LRAIN_MAX_KM  = sprintf('%.2f', max(p1_uav_lrains));
+    M.GS_LRAIN_MIN_KM      = sprintf('%.2f', min(gs_lrains));
+    M.GS_LRAIN_MAX_KM      = sprintf('%.2f', max(gs_lrains));
+
+    M.P1_UAV4_D_FLAT_KM    = sprintf('%.2f', g_u4_nom.d_flat_km);
+    M.P1_UAV4_D_SPH_KM     = sprintf('%.2f', g_u4_nom.d_sph_km);
+    M.P1_UAV4_FLAT_ERR_PCT = sprintf('%.3f', g_u4_nom.flat_err_pct);
+    M.P1_UAV4_EL_DEG       = sprintf('%.2f', g_u4_nom.el_sph_deg);
+    M.P1_UAV4_ZEN_DEG      = sprintf('%.2f', g_u4_nom.zen_sph_deg);
+    M.P1_UAV4_LRAIN_KM     = sprintf('%.2f', g_u4_nom.L_rain_km);
+    M.P1_UAV4_TAU_MS       = sprintf('%.4f', g_u4_nom.delay_ms);
+
+    M.P2_UAV4_FLAT_ERR_PCT = sprintf('%.3f', geom_uav{2,4}.flat_err_pct);
+    M.P2_UAV4_MRG_DB       = sprintf('%.2f', pos_summary(2,2));
+    M.P2_GS_EL_DEG         = sprintf('%.2f', pos_summary(2,3));
+    M.P2_GS_MRG50_DB       = sprintf('%.2f', pos_summary(2,6));
+    M.P3_GS_MRG50_DB       = sprintf('%.2f', pos_summary(3,6));
+
+    M.P1_GS_X_KM           = sprintf('%.1f', g_gs_nom.x_km);
+    M.P1_GS_D_SPH_KM       = sprintf('%.2f', g_gs_nom.d_sph_km);
+    M.P1_GS_EL_DEG         = sprintf('%.2f', g_gs_nom.el_sph_deg);
+    M.P1_GS_LRAIN_KM       = sprintf('%.2f', g_gs_nom.L_rain_km);
+    M.P1_GS_TAU_MS         = sprintf('%.4f', g_gs_nom.delay_ms);
+
+    M.SK_UAV4_D_MAX_KM     = sprintf('%.2f', g_u4_maxd.d_sph_km);
+    M.SK_UAV4_EL_MIN_DEG   = sprintf('%.2f', g_u4_far.el_sph_deg);
+    M.SK_GS_X_MAX_KM       = sprintf('%.1f', g_gs_far.x_km);
+    M.SK_GS_D_MAX_KM       = sprintf('%.2f', g_gs_maxd.d_sph_km);
+    M.SK_GS_EL_MIN_DEG     = sprintf('%.2f', g_gs_far.el_sph_deg);
+
+    %% --- 3. Platform, Payload DC Power & Night-Energy Scalars ---
+    pw1 = pwr_ap{1}; pw2 = pwr_ap{2}; pw3 = pwr_ap{3};
+    M.A1_ID = P.aperture_options{1}.id; M.A1_PT_W = sprintf('%.2f', pw1.Pt_feeder_W);
+    M.A2_ID = P.aperture_options{2}.id; M.A2_PT_W = sprintf('%.2f', pw2.Pt_feeder_W);
+    M.A3_ID = P.aperture_options{3}.id; M.A3_PT_W = sprintf('%.2f', pw3.Pt_feeder_W);
+    M.A3_DRX_M = sprintf('%.2f', P.aperture_options{3}.D_rx_m);
+
+    M.PA_EFF_PCT      = sprintf('%.0f', P.haps_pwr.pa_eff * 100);
+    M.DCDC_EFF_PCT    = sprintf('%.0f', P.haps_pwr.dcdc_eff * 100);
+    M.DCDC_FRAC       = sprintf('%.2f', P.haps_pwr.dcdc_eff);
+    M.RX_FE_W         = sprintf('%.1f', P.haps_pwr.P_rx_frontend_W);
+    M.BB_MUX_W        = sprintf('%.1f', P.haps_pwr.P_baseband_mux_W);
+    M.GIMBAL_W        = sprintf('%.1f', P.haps_pwr.P_gimbal_pointing_W);
+    M.THERMAL_W       = sprintf('%.1f', P.haps_pwr.P_thermal_ctrl_W);
+    M.T_NIGHT_H       = sprintf('%.0f', P.haps_pwr.t_night_h);
+    M.DOD_PCT         = sprintf('%.0f', P.haps_pwr.usable_dod * 100);
+    M.DOD_FRAC        = sprintf('%.2f', P.haps_pwr.usable_dod);
+    M.BATT_WH_KG      = sprintf('%.0f', P.haps_pwr.batt_Wh_per_kg);
+
+    M.A1_PA_DC_W      = sprintf('%.2f', pw1.P_PA_dc_W);
+    M.A2_PA_DC_W      = sprintf('%.2f', pw2.P_PA_dc_W);
+    M.A1_SUB_W        = sprintf('%.2f', pw1.P_subtotal_W);
+    M.A1_BUS_DC_W     = sprintf('%.2f', pw1.P_payload_dc_W);
+    M.A2_BUS_DC_W     = sprintf('%.2f', pw2.P_payload_dc_W);
+    M.A3_BUS_DC_W     = sprintf('%.2f', pw3.P_payload_dc_W);
+    M.A2_MINUS_A1_DC_W = sprintf('%.2f', pw2.P_payload_dc_W - pw1.P_payload_dc_W);
+    M.A1_NIGHT_REQ_KWH = sprintf('%.3f', pw1.E_payload_req_kWh);
+    M.A1_NIGHT_NOM_KWH = sprintf('%.3f', pw1.E_payload_nom_kWh);
+    M.A1_BATT_KG      = sprintf('%.2f', pw1.m_batt_payload_kg);
+
+    M.ZEPHYR_AVAIL_W    = sprintf('%.0f', P.platforms(1).P_payload_avail_W);
+    M.SG_AVAIL_W        = sprintf('%.0f', P.platforms(2).P_payload_avail_W);
+    M.STRATOBUS_AVAIL_W = sprintf('%.0f', P.platforms(3).P_payload_avail_W);
+    M.LOON_AVAIL_W      = sprintf('%.0f', P.platforms(4).P_payload_avail_W);
+    M.A1_ZEPHYR_UTIL_PCT = sprintf('%.1f', pw1.plat_util_pct(1));
+    M.A2_ZEPHYR_UTIL_PCT = sprintf('%.1f', pw2.plat_util_pct(1));
+    M.A1_SG_UTIL_PCT    = sprintf('%.1f', pw1.plat_util_pct(2));
+    M.SG_FLIGHT_W       = sprintf('%.0f', P.platforms(2).P_flight_W);
+    M.SG_TOTAL_W        = sprintf('%.2f', P.platforms(2).P_flight_W + pw1.P_payload_dc_W);
+    M.A1_SG_TOTAL_KWH   = sprintf('%.1f', pw1.plat_total_E_kWh(2));
+    M.A1_SG_TOTAL_KG    = sprintf('%.1f', pw1.plat_total_m_kg(2));
+
+    p_ref_kw = P.platforms(3).P_flight_ref_10ms_W / 1000;
+    M.AIRSHIP_10_KW = sprintf('%.1f', p_ref_kw);
+    M.AIRSHIP_15_KW = sprintf('%.1f', p_ref_kw * (15/10)^3);
+    M.AIRSHIP_20_KW = sprintf('%.1f', p_ref_kw * (20/10)^3);
+
+    %% --- 4. Transmission, Multiple Access & Feeder Options ---
+    F1 = P.feeder_options{1}; F2 = P.feeder_options{2};
+    F3 = P.feeder_options{3}; F4 = P.feeder_options{4};
+    M.F_ACCESS_GHZ    = sprintf('%.2f', P.access.f_GHz);
+    M.ACCESS_MOD      = mod_str(P.access.M);
+    M.ACCESS_BPSYM    = sprintf('%d', log2(P.access.M));
+    M.ACCESS_RC       = sprintf('%.2f', P.access.Rc);
+    M.ACCESS_ALPHA    = sprintf('%.2f', P.access.alpha_rrc);
+    M.RRC_MULT        = sprintf('%.2f', 1 + P.access.alpha_rrc);
+    M.ACCESS_EBN0_REQ = sprintf('%.1f', P.access.EbN0_req_dB);
+    M.PT_UAV_W        = sprintf('%.2f', P.access.Pt_W);
+    M.PT_UAV_DBM      = sprintf('%.2f', 10*log10(P.access.Pt_W) + 30);
+    M.UAV_GT_DBI      = sprintf('%.1f', P.access.Gt_dBi);
+
+    M.RS_FDMA_MSPS    = sprintf('%.3f', Rs_fdma_Hz / 1e6);
+    M.BOCC_FDMA_MHZ   = sprintf('%.3f', Bocc_fdma_Hz / 1e6);
+    M.CH_FDMA_MHZ     = sprintf('%.1f', P.access.fdma_chan_bw_Hz / 1e6);
+    M.GUARD_FDMA_MHZ  = sprintf('%.3f', (P.access.fdma_chan_bw_Hz - Bocc_fdma_Hz) / 1e6);
+    M.BTOT_FDMA_MHZ   = sprintf('%.2f', Btot_fdma_Hz / 1e6);
+    M.TDMA_OH_PCT     = sprintf('%.0f', P.access.tdma_overhead * 100);
+    M.BOCC_TDMA_MHZ   = sprintf('%.3f', Bocc_tdma_Hz / 1e6);
+    M.PT_TDMA_W       = sprintf('%.2f', Pt_tdma_W);
+    M.PT_TDMA_DBM     = sprintf('%.2f', 10*log10(Pt_tdma_W) + 30);
+    M.TDMA_PEN_DB     = sprintf('%.2f', tdma_pwr_pen_dB);
+    M.DT_DIFF_US      = sprintf('%.2f', dt_diff_us);
+
+    lb_f1_0 = calc_link_budget(F1, geom_gs{1}, 0, P);
+    lb_f2_0 = calc_link_budget(F2, geom_gs{1}, 0, P);
+    M.F1_ID = F1.id; M.F1_GHZ = sprintf('%.2f', F1.f_GHz); M.F1_MOD = mod_str(F1.M);
+    M.F1_RS_MSPS = sprintf('%.2f', lb_f1_0.Rs_Hz / 1e6);
+    M.F1_BOCC_MHZ = sprintf('%.2f', lb_f1_0.B_occ_Hz / 1e6);
+    M.F1_DTX_M = sprintf('%.2f', F1.D_tx_m); M.F1_DRX_M = sprintf('%.2f', F1.D_rx_m);
+    M.F1_TM_RAIN_K = sprintf('%.0f', F1.Tm_rain_K);
+
+    M.F2_ID = F2.id; M.F2_GHZ = sprintf('%.2f', F2.f_GHz); M.F2_MOD = mod_str(F2.M);
+    M.F2_RS_MSPS = sprintf('%.2f', lb_f2_0.Rs_Hz / 1e6);
+    M.F2_BOCC_MHZ = sprintf('%.2f', lb_f2_0.B_occ_Hz / 1e6);
+    M.F2_EBN0_REQ = sprintf('%.1f', F2.EbN0_req_dB);
+
+    M.F3_ID = F3.id; M.F3_GHZ = sprintf('%.2f', F3.f_GHz); M.F3_MOD = mod_str(F3.M);
+    M.F3_MRG50_DB = sprintf('%.2f', freq_summary(3,6));
+
+    M.F4_ID = F4.id; M.F4_GHZ = sprintf('%.2f', F4.f_GHz); M.F4_MOD = mod_str(F4.M);
+    M.F4_DTX_M = sprintf('%.2f', F4.D_tx_m); M.F4_DRX_M = sprintf('%.2f', F4.D_rx_m);
+    M.F4_MRG50_DB = sprintf('%.2f', freq_summary(4,6));
+
+    M.A2_MRG50_DB = sprintf('%.2f', ap_summary(2,4));
+    M.A3_MRG50_DB = sprintf('%.2f', ap_summary(3,4));
+
+    %% --- 5. Link Budgets, Rain & Delays ---
+    uav_mrgs = zeros(1, n_uav);
+    for iu = 1:n_uav
+        uav_mrgs(iu) = calc_link_budget(P.access, geom_uav{1,iu}, 0, P).Margin_dB;
+    end
+    M.UAV_EIRP_DBW      = sprintf('%.2f', lb_u4_clr.EIRP_dBW);
+    M.HAPS_GR_DBI       = sprintf('%.2f', lb_u4_clr.Gr_dBi);
+    M.HAPS_TA_K         = sprintf('%.1f', lb_u4_clr.Ta_eff_K);
+    M.HAPS_TSYS_K       = sprintf('%.1f', lb_u4_clr.T_sys_K);
+    M.HAPS_GOT_DB_K     = sprintf('%.2f', lb_u4_clr.GoT_dB_K);
+    M.UAV_MRG_MIN_DB    = sprintf('%.2f', min(uav_mrgs));
+    M.UAV_MRG_MAX_DB    = sprintf('%.2f', max(uav_mrgs));
+    M.UAV4_MRG_CLR_DB   = sprintf('%.2f', lb_u4_clr.Margin_dB);
+    M.UAV4_MRG_R50_DB   = sprintf('%.2f', lb_u4_r50.Margin_dB);
+    M.UAV4_RAIN_DROP_DB = sprintf('%.2f', lb_u4_clr.Margin_dB - lb_u4_r50.Margin_dB);
+    M.UAV_GAMMA50_DB_KM = sprintf('%.3f', lb_u4_r50.gamma_r_dB_km);
+
+    L_feed_lin_f1 = 10 ^ (F1.L_feed_dB / 10);
+    M.F1_PT_DBW            = sprintf('%.2f', lb_gs_clr.Pt_dBW);
+    M.F1_LTX_DB            = sprintf('%.2f', lb_gs_clr.L_tx_dB);
+    M.F1_GT_DBI            = sprintf('%.2f', lb_gs_clr.Gt_dBi);
+    M.F1_EIRP_DBW          = sprintf('%.2f', lb_gs_clr.EIRP_dBW);
+    M.F1_GR_DBI            = sprintf('%.2f', lb_gs_clr.Gr_dBi);
+    M.F1_TA_CLR_K          = sprintf('%.1f', lb_gs_clr.Ta_eff_K);
+    M.F1_TA_R15_K          = sprintf('%.1f', lb_gs_r15.Ta_eff_K);
+    M.F1_TA_R50_K          = sprintf('%.1f', lb_gs_r50.Ta_eff_K);
+    M.F1_FEED_NOISE_K      = sprintf('%.1f', (L_feed_lin_f1 - 1) * F1.T_phys_K);
+    M.F1_RX_NOISE_REF_K    = sprintf('%.1f', L_feed_lin_f1 * lb_gs_clr.Te_K);
+    M.F1_TSYS_CLR_K        = sprintf('%.1f', lb_gs_clr.T_sys_K);
+    M.F1_GOT_CLR_DB_K      = sprintf('%.2f', lb_gs_clr.GoT_dB_K);
+    M.F1_GOT_R15_DB_K      = sprintf('%.2f', lb_gs_r15.GoT_dB_K);
+    M.F1_GOT_RAIN_PEN_15_DB = sprintf('%.2f', lb_gs_clr.GoT_dB_K - lb_gs_r15.GoT_dB_K);
+    M.F1_AR_R15_P618_DB    = sprintf('%.2f', lb_gs_r15.A_rain_p618_dB);
+    M.F1_AR_R50_P618_DB    = sprintf('%.2f', lb_gs_r50.A_rain_p618_dB);
+    M.F1_AR_R50_UNIF_DB    = sprintf('%.2f', lb_gs_r50.A_rain_unif_dB);
+    M.F1_GAMMA50_DB_KM     = sprintf('%.3f', lb_gs_r50.gamma_r_dB_km);
+    M.F1_MRG_CLR_DB        = sprintf('%.2f', lb_gs_clr.Margin_dB);
+    M.F1_MRG_R15_DB        = sprintf('%.2f', lb_gs_r15.Margin_dB);
+    M.F1_MRG_R50_P618_DB   = sprintf('%.2f', lb_gs_r50.Margin_dB);
+    cfg_f1_u = F1; cfg_f1_u.rain_model = 'uniform';
+    lb_gs_r50_u = calc_link_budget(cfg_f1_u, geom_gs{1}, 50, P);
+    M.F1_MRG_R50_UNIF_DB   = sprintf('%.2f', lb_gs_r50_u.Margin_dB);
+    M.F1_MAXR_P618         = max_r_str(mrg_f_p618(1,:));
+    M.F1_MAXR_UNIF         = max_r_str(mrg_f1_unif);
+
+    M.P2_MINUS_P1_R50_DB   = fmt_signed(pos_summary(2,6) - pos_summary(1,6));
+    M.A3_MINUS_A1_MRG_DB   = fmt_signed(ap_summary(3,2) - ap_summary(1,2));
+
+    M.X_SWEEP_MAX_KM  = sprintf('%.0f', max(x_sweep));
+    M.D_SWEEP_MIN_KM  = sprintf('%.1f', min(d_sweep));
+    M.D_SWEEP_MAX_KM  = sprintf('%.1f', max(d_sweep));
+    M.EL_SWEEP_MIN_DEG = sprintf('%.1f', min(el_sweep));
+    M.X_UAV_MAX_KM    = sprintf('%.0f', x_uav_max_link_km);
+
+    M.TAU_MIN_MS      = sprintf('%.4f', tau_min_ms);
+    M.TAU_MIN_US      = sprintf('%.1f', tau_min_ms * 1e3);
+    M.TAU_P1_LIST     = strjoin(arrayfun(@(v) sprintf('%.4f', v), tau_all_p1, 'UniformOutput', false), ', ');
+    M.TAU_P1_MIN_UAV_MS = sprintf('%.4f', min(tau_all_p1));
+    M.TAU_P1_UAV4_MS  = sprintf('%.4f', tau_all_p1(4));
+    M.TAU_MAX_MS      = sprintf('%.4f', tau_max_ms);
+    M.TAU_MAX_US      = sprintf('%.1f', tau_max_ms * 1e3);
+
+    %% --- 6. Coverage Footprint Radii ---
+    th_radii = zeros(1, 3); th_areas = zeros(1, 3);
+    for ith = 1:3
+        th = P.el_thresholds(ith);
+        r0 = P.Re_km + P.h_gs_km; r1 = P.Re_km + P.H_haps_km;
+        d_th = -r0*sind(th) + sqrt(r1^2 - (r0*cosd(th))^2);
+        beta_th = acosd((r0^2 + r1^2 - d_th^2) / (2*r0*r1));
+        th_radii(ith) = P.Re_km * deg2rad(beta_th);
+        th_areas(ith) = pi * th_radii(ith)^2;
+    end
+    r_lim_vec = zeros(1, 2);
+    io_pair = [1, 3];
+    for ii = 1:2
+        rad_test = 0:0.5:100; r_lim = 0;
+        for irad = 1:numel(rad_test)
+            gg = calc_geometry([rad_test(irad), 0], P.h_gs_km, [0, 0], P.H_haps_km, P.h_rain_km, P);
+            lb = calc_link_budget(P.feeder_options{io_pair(ii)}, gg, 50, P);
+            if lb.Margin_dB >= 0, r_lim = rad_test(irad); end
+        end
+        r_lim_vec(ii) = r_lim;
+    end
+    M.EL_TH1 = sprintf('%.3g', P.el_thresholds(1));
+    M.EL_TH2 = sprintf('%.3g', P.el_thresholds(2));
+    M.EL_TH3 = sprintf('%.3g', P.el_thresholds(3));
+    M.GEO_R_15_KM = sprintf('%.2f', th_radii(1));
+    M.GEO_A_15_KM2 = local_fmt_int(round(th_areas(1)));
+    M.GEO_R_20_KM = sprintf('%.2f', th_radii(2));
+    M.GEO_A_20_KM2 = local_fmt_int(round(th_areas(2)));
+    M.GEO_R_30_KM = sprintf('%.2f', th_radii(3));
+    M.GEO_A_30_KM2 = local_fmt_int(round(th_areas(3)));
+    M.R_LIM_F1_50_KM = sprintf('%.1f', r_lim_vec(1));
+    M.R_LIM_F3_50_KM = sprintf('%.1f', r_lim_vec(2));
+    M.F1_COV_PCT_OF_15 = sprintf('%.0f', 100 * r_lim_vec(1) / th_radii(1));
+
+    %% --- 7. Pre-Formatted Markdown Tables (11 tables) ---
+    % Table 1: Geometry
+    rows = { ...
+        '| HAPS Pos | Link | $x$ [km] | $d_{\text{flat}}$ [km] | $d_{\text{sph}}$ [km] | Flat Err. [%] | $\theta$ [deg] | $\zeta$ [deg] | $L_{\text{rain}}$ [km] | $\tau$ [ms] |'; ...
+        '|---|---|---:|---:|---:|---:|---:|---:|---:|---:|'};
+    for iu = 1:n_uav
+        g = geom_uav{1,iu};
+        rows{end+1} = sprintf('| **%s** `%s` | %s | %.2f | %.2f | %.2f | %.3f | %.2f | %.2f | %.2f | %.4f |', ...
+            M.P1_ID, M.P1_XY, P.uav_names{iu}, g.x_km, g.d_flat_km, g.d_sph_km, ...
+            g.flat_err_pct, g.el_sph_deg, g.zen_sph_deg, g.L_rain_km, g.delay_ms); %#ok<AGROW>
+    end
+    g = geom_gs{1};
+    rows{end+1} = sprintf('| **%s** `%s` | **HAPS → Muğla GS** | %.2f | %.2f | %.2f | %.3f | %.2f | %.2f | **%.2f** | %.4f |', ...
+        M.P1_ID, M.P1_XY, g.x_km, g.d_flat_km, g.d_sph_km, g.flat_err_pct, g.el_sph_deg, g.zen_sph_deg, g.L_rain_km, g.delay_ms);
+    for ip = 2:n_pos
+        gu4 = geom_uav{ip,4}; ggs = geom_gs{ip};
+        pid = P.haps_positions(ip).id; pxy = fmt_xy(P.haps_positions(ip).pos_km);
+        rows{end+1} = sprintf('| **%s** `%s` | UAV 4 | %.2f | %.2f | %.2f | %.3f | %.2f | %.2f | %.2f | %.4f |', ...
+            pid, pxy, gu4.x_km, gu4.d_flat_km, gu4.d_sph_km, gu4.flat_err_pct, gu4.el_sph_deg, gu4.zen_sph_deg, gu4.L_rain_km, gu4.delay_ms); %#ok<AGROW>
+        rows{end+1} = sprintf('| **%s** `%s` | HAPS → Muğla GS | %.2f | %.2f | %.2f | %.3f | %.2f | %.2f | **%.2f** | %.4f |', ...
+            pid, pxy, ggs.x_km, ggs.d_flat_km, ggs.d_sph_km, ggs.flat_err_pct, ggs.el_sph_deg, ggs.zen_sph_deg, ggs.L_rain_km, ggs.delay_ms); %#ok<AGROW>
+    end
+    M.TABLE_GEOMETRY = strjoin(rows, nl);
+
+    % Table 2: Platform comparison
+    rows = { ...
+        '| Platform Class | Lift / Control | Avail. Payload Power | Station-Keeping | Feasibility & Selection Rationale |'; ...
+        '|---|---|---:|---|---|'; ...
+        sprintf('| **Balloon (Loon-class)** | Buoyancy / wind-layer drift | ~%s W | Unbounded drift (`R = ∞`) | **Rejected:** cannot hold persistent fixed coverage over Muğla without a multi-balloon fleet. |', M.LOON_AVAIL_W); ...
+        sprintf('| **Airship (Stratobus-class)** | Buoyancy + electric thrusters | ~%s W | Active hold (`R ≈ %.0f km`) | **Alternative:** ample payload power, but severe wind-drag power scaling ($P \\propto v^3$: **%s kW → %s kW → %s kW** at 10, 15, 20 m/s wind). |', M.STRATOBUS_AVAIL_W, P.platforms(3).R_sk_km, M.AIRSHIP_10_KW, M.AIRSHIP_15_KW, M.AIRSHIP_20_KW); ...
+        sprintf('| **Fixed-Wing HALE (Zephyr-class)** | Aerodynamic lift | ~%s W | Loiter circle (`R ≈ %.0f km`) | **Marginal:** passes baseline DC draw at **%s%% utilization** (%s%% for %s), leaving limited growth margin. |', M.ZEPHYR_AVAIL_W, P.platforms(1).R_sk_km, M.A1_ZEPHYR_UTIL_PCT, M.A2_ZEPHYR_UTIL_PCT, M.A2_ID); ...
+        sprintf('| **Fixed-Wing HALE (Sunglider-class)** | Aerodynamic lift | **~%s W** | Loiter circle (`R ≈ %.0f km`) | **Selected Baseline:** proven stratospheric flight capability, bounded loiter station-keeping, and **%s%% payload power utilization**. |', M.SG_AVAIL_W, P.platforms(2).R_sk_km, M.A1_SG_UTIL_PCT)};
+    M.TABLE_PLATFORMS = strjoin(rows, nl);
+
+    % Table 3: HAPS payload DC power
+    rows = { ...
+        sprintf('| Subsystem | %s: Balanced (%.2f W) | %s: High Pwr (%.2f W) | %s: Low Pwr (%.2f W) |', ...
+                M.A1_ID, pw1.Pt_feeder_W, M.A2_ID, pw2.Pt_feeder_W, M.A3_ID, pw3.Pt_feeder_W); ...
+        '|---|---:|---:|---:|'; ...
+        sprintf('| Feeder PA DC Draw ($P_{\\text{tx}} / %.2f$) | %.2f W | %.2f W | %.2f W |', P.haps_pwr.pa_eff, pw1.P_PA_dc_W, pw2.P_PA_dc_W, pw3.P_PA_dc_W); ...
+        sprintf('| 4-Ch Access Rx Front-End (LNA + downconv.) | %.2f W | %.2f W | %.2f W |', pw1.P_rx_fe_W, pw2.P_rx_fe_W, pw3.P_rx_fe_W); ...
+        sprintf('| Baseband Demod, Aggregation & FEC | %.2f W | %.2f W | %.2f W |', pw1.P_bb_mux_W, pw2.P_bb_mux_W, pw3.P_bb_mux_W); ...
+        sprintf('| 2-Axis Feeder Dish Gimbal & Pointing | %.2f W | %.2f W | %.2f W |', pw1.P_gimbal_W, pw2.P_gimbal_W, pw3.P_gimbal_W); ...
+        sprintf('| Stratospheric Thermal Control | %.2f W | %.2f W | %.2f W |', pw1.P_thermal_W, pw2.P_thermal_W, pw3.P_thermal_W); ...
+        sprintf('| Regulated Subtotal | %.2f W | %.2f W | %.2f W |', pw1.P_subtotal_W, pw2.P_subtotal_W, pw3.P_subtotal_W); ...
+        sprintf('| DC-DC Converter Losses (`η = %s%%`) | %.2f W | %.2f W | %.2f W |', M.DCDC_EFF_PCT, pw1.P_dcdc_loss_W, pw2.P_dcdc_loss_W, pw3.P_dcdc_loss_W); ...
+        sprintf('| **Total Payload DC Bus Power** | **%.2f W** | **%.2f W** | **%.2f W** |', pw1.P_payload_dc_W, pw2.P_payload_dc_W, pw3.P_payload_dc_W); ...
+        sprintf('| **Payload Night Energy (%s h, %s%% DoD)** | **%.3f kWh (%.2f kg)** | **%.3f kWh (%.2f kg)** | **%.3f kWh (%.2f kg)** |', ...
+                M.T_NIGHT_H, M.DOD_PCT, pw1.E_payload_nom_kWh, pw1.m_batt_payload_kg, ...
+                pw2.E_payload_nom_kWh, pw2.m_batt_payload_kg, pw3.E_payload_nom_kWh, pw3.m_batt_payload_kg); ...
+        sprintf('| Utilization vs. Zephyr / Sunglider / Stratobus | %.1f%% / **%.1f%%** / %.1f%% | %.1f%% / %.1f%% / %.1f%% | %.1f%% / %.1f%% / %.1f%% |', ...
+                pw1.plat_util_pct(1), pw1.plat_util_pct(2), pw1.plat_util_pct(3), ...
+                pw2.plat_util_pct(1), pw2.plat_util_pct(2), pw2.plat_util_pct(3), ...
+                pw3.plat_util_pct(1), pw3.plat_util_pct(2), pw3.plat_util_pct(3))};
+    M.TABLE_HAPS_POWER = strjoin(rows, nl);
+
+    % Table 4: FDMA vs TDMA
+    rows = { ...
+        sprintf('| Metric | FDMA (Selected Baseline) | TDMA (Alternative, %s%% Overhead) |', M.TDMA_OH_PCT); ...
+        '|---|---|---|'; ...
+        sprintf('| Burst / Channel Symbol Rate | %s Msym/s per UAV | %.3f Msym/s shared |', M.RS_FDMA_MSPS, Rs_tdma_Hz / 1e6); ...
+        sprintf('| Occupied / Total RF Bandwidth | %s MHz/ch (**%s MHz** allocated) | **%s MHz** shared |', M.BOCC_FDMA_MHZ, M.BTOT_FDMA_MHZ, M.BOCC_TDMA_MHZ); ...
+        sprintf('| Peak UAV RF Transmit Power (equal $E_b/N_0$) | **%s W (%s dBm)** | **%s W (%s dBm, +%s dB penalty)** |', M.PT_UAV_W, M.PT_UAV_DBM, M.PT_TDMA_W, M.PT_TDMA_DBM, M.TDMA_PEN_DB); ...
+        sprintf('| Timing / Guard Requirement | Frequency guard band (%s MHz) | Min diff. prop. guard time = **%s μs** + dynamic ranging |', M.GUARD_FDMA_MHZ, M.DT_DIFF_US); ...
+        '| Overall Suitability | **Preferred** — continuous low-power PA, no tight sync | Penalizes small-UAV battery/PA linearity & complexity |'};
+    M.TABLE_FDMA_TDMA = strjoin(rows, nl);
+
+    % Table 5: UAV 1..N Access summary
+    rows = { ...
+        '| UAV | $d_{\text{sph}}$ [km] | $L_{\text{FS}}$ [dB] | $A_{\text{rain}}$ @50 mm/h | $L_{\text{path}}$ (Clr) | $C/N_0$ [dB-Hz] | $E_b/N_0$ [dB] | Margin (Clr) |'; ...
+        '|---|---:|---:|---:|---:|---:|---:|---:|'};
+    for iu = 1:n_uav
+        l0 = calc_link_budget(P.access, geom_uav{1,iu}, 0, P);
+        l5 = calc_link_budget(P.access, geom_uav{1,iu}, 50, P);
+        rows{end+1} = sprintf('| %s | %.2f | %.2f | %.3f dB | %.2f | %.2f | %.2f | **%.2f dB** |', ...
+            P.uav_names{iu}, geom_uav{1,iu}.d_sph_km, l0.L_FS_dB, l5.A_rain_dB, ...
+            l0.L_path_dB, l0.CN0_dBHz, l0.EbN0_avail_dB, l0.Margin_dB); %#ok<AGROW>
+    end
+    M.TABLE_ACCESS_UAVS = strjoin(rows, nl);
+
+    % Table 6: Detailed line-by-line budget
+    rows = { ...
+        sprintf('| Budget Line Item | UAV 4 → HAPS (Clr) | UAV 4 → HAPS (50 mm/h) | HAPS → GS %s (Clr) | HAPS → GS %s (15 mm/h) |', M.F1_ID, M.F1_ID); ...
+        '|---|---:|---:|---:|---:|'; ...
+        sprintf('| Slant Range $d_{\\text{sph}}$ [km] | %.2f | %.2f | %.2f | %.2f |', g_u4_nom.d_sph_km, g_u4_nom.d_sph_km, g_gs_nom.d_sph_km, g_gs_nom.d_sph_km); ...
+        sprintf('| Elevation Angle $\\theta$ [deg] | %.2f | %.2f | %.2f | %.2f |', g_u4_nom.el_sph_deg, g_u4_nom.el_sph_deg, g_gs_nom.el_sph_deg, g_gs_nom.el_sph_deg); ...
+        sprintf('| Tx Power $P_t$ [dBW] | %.2f | %.2f | %.2f | %.2f |', lb_u4_clr.Pt_dBW, lb_u4_r50.Pt_dBW, lb_gs_clr.Pt_dBW, lb_gs_r15.Pt_dBW); ...
+        sprintf('| Tx Feeder Loss $L_{\\text{tx}}$ [dB] | %.2f | %.2f | %.2f | %.2f |', lb_u4_clr.L_tx_dB, lb_u4_r50.L_tx_dB, lb_gs_clr.L_tx_dB, lb_gs_r15.L_tx_dB); ...
+        sprintf('| Tx Antenna Gain $G_t$ [dBi] | %.2f | %.2f | %.2f | %.2f |', lb_u4_clr.Gt_dBi, lb_u4_r50.Gt_dBi, lb_gs_clr.Gt_dBi, lb_gs_r15.Gt_dBi); ...
+        sprintf('| **EIRP [dBW]** | **%.2f** | **%.2f** | **%.2f** | **%.2f** |', lb_u4_clr.EIRP_dBW, lb_u4_r50.EIRP_dBW, lb_gs_clr.EIRP_dBW, lb_gs_r15.EIRP_dBW); ...
+        sprintf('| Free-Space Path Loss $L_{\\text{FS}}$ [dB] | %.2f | %.2f | %.2f | %.2f |', lb_u4_clr.L_FS_dB, lb_u4_r50.L_FS_dB, lb_gs_clr.L_FS_dB, lb_gs_r15.L_FS_dB); ...
+        sprintf('| Rain Attenuation $A_{\\text{rain}}$ (prim) [dB] | %.2f | %.2f | %.2f | %.2f |', lb_u4_clr.A_rain_dB, lb_u4_r50.A_rain_dB, lb_gs_clr.A_rain_dB, lb_gs_r15.A_rain_dB); ...
+        sprintf('| Gas + Cloud Loss [dB] | %.2f | %.2f | %.2f | %.2f |', lb_u4_clr.A_gas_dB+lb_u4_clr.A_cloud_dB, lb_u4_r50.A_gas_dB+lb_u4_r50.A_cloud_dB, lb_gs_clr.A_gas_dB+lb_gs_clr.A_cloud_dB, lb_gs_r15.A_gas_dB+lb_gs_r15.A_cloud_dB); ...
+        sprintf('| Pointing + Pol + Other [dB] | %.2f | %.2f | %.2f | %.2f |', lb_u4_clr.L_point_dB+lb_u4_clr.L_pol_dB+lb_u4_clr.L_other_dB, lb_u4_r50.L_point_dB+lb_u4_r50.L_pol_dB+lb_u4_r50.L_other_dB, lb_gs_clr.L_point_dB+lb_gs_clr.L_pol_dB+lb_gs_clr.L_other_dB, lb_gs_r15.L_point_dB+lb_gs_r15.L_pol_dB+lb_gs_r15.L_other_dB); ...
+        sprintf('| **Total Path Loss $L_{\\text{path}}$ [dB]** | **%.2f** | **%.2f** | **%.2f** | **%.2f** |', lb_u4_clr.L_path_dB, lb_u4_r50.L_path_dB, lb_gs_clr.L_path_dB, lb_gs_r15.L_path_dB); ...
+        sprintf('| Rx Antenna Gain $G_r$ [dBi] | %.2f | %.2f | %.2f | %.2f |', lb_u4_clr.Gr_dBi, lb_u4_r50.Gr_dBi, lb_gs_clr.Gr_dBi, lb_gs_r15.Gr_dBi); ...
+        sprintf('| Effective Antenna Temp $T_a$ [K] | %.1f | %.1f | %.1f | **%.1f** |', lb_u4_clr.Ta_eff_K, lb_u4_r50.Ta_eff_K, lb_gs_clr.Ta_eff_K, lb_gs_r15.Ta_eff_K); ...
+        sprintf('| System Noise Temp $T_{\\text{sys}}$ [K] | %.1f | %.1f | %.1f | **%.1f** |', lb_u4_clr.T_sys_K, lb_u4_r50.T_sys_K, lb_gs_clr.T_sys_K, lb_gs_r15.T_sys_K); ...
+        sprintf('| **Rx Figure of Merit $G/T$ [dB/K]** | **%.2f** | **%.2f** | **%.2f** | **%.2f** |', lb_u4_clr.GoT_dB_K, lb_u4_r50.GoT_dB_K, lb_gs_clr.GoT_dB_K, lb_gs_r15.GoT_dB_K); ...
+        sprintf('| Received Carrier $C$ [dBW] | %.2f | %.2f | %.2f | %.2f |', lb_u4_clr.C_dBW, lb_u4_r50.C_dBW, lb_gs_clr.C_dBW, lb_gs_r15.C_dBW); ...
+        sprintf('| Noise Power $N$ (in $B_n = R_s$) [dBW] | %.2f | %.2f | %.2f | %.2f |', lb_u4_clr.N_dBW, lb_u4_r50.N_dBW, lb_gs_clr.N_dBW, lb_gs_r15.N_dBW); ...
+        sprintf('| $C/N_0$ [dB-Hz] | %.2f | %.2f | %.2f | %.2f |', lb_u4_clr.CN0_dBHz, lb_u4_r50.CN0_dBHz, lb_gs_clr.CN0_dBHz, lb_gs_r15.CN0_dBHz); ...
+        sprintf('| $C/N$ [dB] | %.2f | %.2f | %.2f | %.2f |', lb_u4_clr.CN_dB, lb_u4_r50.CN_dB, lb_gs_clr.CN_dB, lb_gs_r15.CN_dB); ...
+        sprintf('| Available $E_b/N_0$ [dB] | %.2f | %.2f | %.2f | %.2f |', lb_u4_clr.EbN0_avail_dB, lb_u4_r50.EbN0_avail_dB, lb_gs_clr.EbN0_avail_dB, lb_gs_r15.EbN0_avail_dB); ...
+        sprintf('| Required $E_b/N_0$ [dB] | %.2f | %.2f | %.2f | %.2f |', lb_u4_clr.EbN0_req_dB, lb_u4_r50.EbN0_req_dB, lb_gs_clr.EbN0_req_dB, lb_gs_r15.EbN0_req_dB); ...
+        sprintf('| **LINK MARGIN [dB]** | **%.2f** | **%.2f** | **%.2f** | **%.2f** |', lb_u4_clr.Margin_dB, lb_u4_r50.Margin_dB, lb_gs_clr.Margin_dB, lb_gs_r15.Margin_dB)};
+    M.TABLE_DETAILED_LB = strjoin(rows, nl);
+
+    % Table 7: Feeder rain table
+    rows = { ...
+        '| Rain Rate $R$ [mm/h] | $\gamma_r$ [dB/km] | $A_{\text{rain}}$ (P.618) [dB] | $A_{\text{rain}}$ (Unif.) [dB] | $T_a$ [K] | $T_{\text{sys}}$ [K] | Margin (P.618) [dB] | Margin (Unif.) [dB] |'; ...
+        '|---:|---:|---:|---:|---:|---:|---:|---:|'};
+    for ir = 1:numel(P.rain_rates_table)
+        R = P.rain_rates_table(ir);
+        lbp = calc_link_budget(F1, geom_gs{1}, R, P);
+        lbu = calc_link_budget(cfg_f1_u, geom_gs{1}, R, P);
+        rows{end+1} = sprintf('| %.0f | %.3f | %.2f | %.2f | %.1f | %.1f | **%.2f** | **%.2f** |', ...
+            R, lbp.gamma_r_dB_km, lbp.A_rain_p618_dB, lbp.A_rain_unif_dB, ...
+            lbp.Ta_eff_K, lbp.T_sys_K, lbp.Margin_dB, lbu.Margin_dB); %#ok<AGROW>
+    end
+    M.TABLE_FEEDER_RAIN = strjoin(rows, nl);
+
+    % Table 8: Alternative HAPS Positions
+    rows = { ...
+        '| Position | UAV 4 $\theta$ | UAV 4 Mrg (Clr) | GS $\theta$ | GS Mrg (0) | GS Mrg (15) | GS Mrg (50) |'; ...
+        '|---|---:|---:|---:|---:|---:|---:|'};
+    for ip = 1:n_pos
+        rows{end+1} = sprintf('| **%s** `%s` | %.2f° | %.2f dB | %.2f° | %.2f dB | %.2f dB | **%.2f dB** |', ...
+            P.haps_positions(ip).id, fmt_xy(P.haps_positions(ip).pos_km), pos_summary(ip,:)); %#ok<AGROW>
+    end
+    M.TABLE_ALT_POSITIONS = strjoin(rows, nl);
+
+    % Table 9: Alternative Frequency & Modulation
+    rows = { ...
+        '| Option | $B_{\text{occ}}$ [MHz] | $G_t$ / $G_r$ [dBi] | Mrg (0) | Mrg (15) | Mrg (50) | Max $R$ (P.618) |'; ...
+        '|---|---:|---:|---:|---:|---:|---:|'};
+    for io = 1:n_fo
+        rows{end+1} = sprintf('| **%s** | %.2f | %.2f / %.2f | %.2f | %.2f | **%.2f** | %s |', ...
+            P.feeder_options{io}.name, freq_summary(io,:), max_r_str(mrg_f_p618(io,:))); %#ok<AGROW>
+    end
+    M.TABLE_ALT_FREQ_MOD = strjoin(rows, nl);
+
+    % Table 10: Alternative Power & Aperture
+    rows = { ...
+        '| Option | Payload DC [W] | Mrg (0) | Mrg (15) | Mrg (50) |'; ...
+        '|---|---:|---:|---:|---:|'; ...
+        };
+    for ia = 1:n_ap
+        rows{end+1} = sprintf('| **%s** | %.2f | %.2f | %.2f | **%.2f** |', ...
+            P.aperture_options{ia}.name, ap_summary(ia,:)); %#ok<AGROW>
+    end
+    M.TABLE_ALT_APERTURE = strjoin(rows, nl);
+
+    % Table 11: Live MATLAB What-If table
+    rows = { ...
+        '| Instructor "What If?" Question | Exact Field in `params_config.m` | Current Value | Suggested Test |'; ...
+        '|---|---|---|---|'; ...
+        sprintf('| *"Remove framing overhead (use raw net rates)"* | `P.framing_overhead` | `%.2f` | `0.0` |', P.framing_overhead); ...
+        sprintf('| *"Try the exact %d-UAV centroid position"* | `P.haps_positions(1).pos_km` | `%s` | `%s` |', n_uav, M.P1_XY, M.UAV_CENTROID_XY); ...
+        sprintf('| *"Use the conservative uniform rain model everywhere"* | `P.rain_model` | `''%s''` | `''uniform''` |', P.rain_model); ...
+        sprintf('| *"Size the battery for a winter 14.5-hour night"* | `P.haps_pwr.t_night_h` | `%.1f` | `14.5` |', P.haps_pwr.t_night_h); ...
+        sprintf('| *"Double feeder RF transmit power"* | `F1.Pt_W` | `%.2f` | `%.2f` |', F1.Pt_W, F1.Pt_W*2); ...
+        sprintf('| *"Lower required Eb/N0 with stronger LDPC FEC"* | `F1.EbN0_req_dB` | `%.1f` | `3.0` |', F1.EbN0_req_dB); ...
+        sprintf('| *"Double UAV patrol altitude"* | `P.h_uav_km` | `%.3f` | `%.3f` |', P.h_uav_km, P.h_uav_km*2); ...
+        sprintf('| *"Increase Mugla rain height to 4.0 km"* | `P.h_rain_km` | `%.1f` | `4.0` |', P.h_rain_km)};
+    M.TABLE_WHATIF_PARAMS = strjoin(rows, nl);
+end
+
+function s = local_max_rain_str(R_sw, curve)
+    idx = find(curve >= 0);
+    if numel(idx) == numel(R_sw)
+        s = sprintf('>%d mm/h', R_sw(end));
+    elseif isempty(idx)
+        s = '<1 mm/h';
+    else
+        s = sprintf('~%d mm/h', R_sw(idx(end)));
+    end
+end
+
+function s = local_fmt_int(n)
+    % Inserts comma thousands separator for readability (e.g., 15614 -> 15,614).
+    raw = sprintf('%d', n);
+    len = length(raw);
+    out = '';
+    for k = 1:len
+        out(end+1) = raw(k); %#ok<AGROW>
+        rem_d = len - k;
+        if rem_d > 0 && mod(rem_d, 3) == 0
+            out(end+1) = ','; %#ok<AGROW>
+        end
+    end
+    s = out;
 end
