@@ -734,7 +734,7 @@ def build_html(m: dict[str, str], d: dict[str, str]) -> str:
           <tr class="hl-teal"><td class="c">8</td><td><strong>Worked Calc #2:</strong> HAPS DC Bus &amp; Night Battery</td><td class="c">Öğrenci 1</td><td class="c">1:05</td><td class="c">6:25–7:30</td><td>73.86 W, 4.43 kg, Devir</td></tr>
           <tr><td class="c">9</td><td>ITU Region 1 &amp; Türkiye Frequency Compliance</td><td class="c">Öğrenci 2</td><td class="c">0:50</td><td class="c">7:30–8:20</td><td>Region 2 yasağı · BTK</td></tr>
           <tr class="hl-orange"><td class="c">10</td><td><strong>Worked Calc #3:</strong> Access BW &amp; FDMA vs. TDMA</td><td class="c">Öğrenci 2</td><td class="c">1:10</td><td class="c">8:20–9:30</td><td><strong>fig3</strong> · +6.35 dB ceza</td></tr>
-          <tr><td class="c">11</td><td>UAV → HAPS Access Link Budgets &amp; Sweep</td><td class="c">Öğrenci 2</td><td class="c">0:55</td><td class="c">9:30–10:25</td><td><strong>fig4</strong> · 15.6–21.0 dB</td></tr>
+          <tr><td class="c">11</td><td>UAV → HAPS Access Link Budgets &amp; Sweep</td><td class="c">Öğrenci 2</td><td class="c">0:55</td><td class="c">9:30–10:25</td><td><strong>fig4</strong> · 9.7–20.7 dB</td></tr>
           <tr class="hl-orange"><td class="c">12</td><td><strong>Worked Calc #4:</strong> Feeder G/T, C/N₀ &amp; Margin</td><td class="c">Öğrenci 2</td><td class="c">1:15</td><td class="c">10:25–11:40</td><td>Çift sayım yok! 36.3 dB</td></tr>
           <tr><td class="c">13</td><td>Rain Attenuation &amp; Sky-Noise Rise</td><td class="c">Öğrenci 2</td><td class="c">0:55</td><td class="c">11:40–12:35</td><td><strong>fig5</strong> · P.618 vs Unif.</td></tr>
           <tr><td class="c">14</td><td>Alternative Trade-Offs (P1–P3, F1–F4, A1–A3)</td><td class="c">Öğrenci 2</td><td class="c">1:05</td><td class="c">12:35–13:40</td><td><strong>fig6</strong> · A3 kazanımı</td></tr>
@@ -819,12 +819,11 @@ R_b,agg,info = 4 × 5.25    = 21.00 Mbit/s</div>
   </div>
 
   <div class="card navy-bg">
-    <div class="card-head"><strong>5. P1 [0, -25] km vs. P2 [0, 0] km (θ_min,access ≥ 25°)</strong><span class="badge navy">Stratejik</span></div>
-    <p><strong>Açık mühendislik gerçeği:</strong> Saf en zayıf link margin'ine göre <strong>P2 (12.11 dB)</strong>, 50 mm/h'de <strong>P1'i (6.10 dB)</strong> geçer.</p>
+    <div class="card-head"><strong>5. P1 [0, -25] km vs. P2 [0, 0] km (Balanis cos²ζ Patch)</strong><span class="badge navy">Stratejik</span></div>
+    <p><strong>Gerçek fiziksel gerekçe (arazi değil!):</strong> UAV'ler 2.5 km MSL'de 1–1.5 km sırtların üzerinde uçtuğu için yukarı giden UAV→HAPS ışınlarını dağlar bloklamaz. Asıl belirleyici <strong><code>G_t(ζ) = 6.0 + 20·log₁₀(cos ζ)</code></strong> (HPBW = 90°) patch anten paternidir:</p>
     <ul>
-      <li>Ancak dağlık Muğla arazisi ve yukarı bakan UAV patch anteni için <strong><code>θ_min,access ≥ 25°</code></strong> şartı tanımladık.</li>
-      <li><strong>P1 PASS:</strong> nominal <code>30.80°</code>, station-keeping en kötü köşe <code>27.68°</code>.</li>
-      <li><strong>P2 FAIL:</strong> nominal <code>20.11°</code>, SK köşe <code>{e(m['P2_SK_UAV4_EL_MIN_DEG'])}°</code> → P2 fırtına modu yedeği (storm fallback).</li>
+      <li><strong>P1 KAZANIR:</strong> UAV 4 <code>ζ = 59.2°</code> (−5.81 dB) → <code>9.74 dB</code>; en zayıf link <strong><code>6.10 dB</code></strong> (SK <code>3.92 dB</code>).</li>
+      <li><strong>P2 DÜŞER:</strong> UAV 4 <code>ζ = 69.9°</code> (−9.27 dB) → en zayıf link <strong><code>2.84 dB</code></strong> (SK <code>1.67 dB</code>!).</li>
     </ul>
   </div>
 </div>
@@ -1006,7 +1005,7 @@ MARGIN = Eb/N₀ − req = {d['EbN0_f1_clr']} − 4.50 = <span class="highlight-
     <img src="{figs['fig1']}" alt="fig1">
     <div class="fig-cap"><strong>Grafikte Neyi Gösterin?</strong> <em>Sol panel:</em> Muğla GS [0,0], 4 UAV (Ula, Gökova, Marmaris, Köyceğiz), aday P1/P2/P3 ve P1 etrafındaki 3 km loiter dairesi. <em>Sağ panel:</em> Mavi taralı 3.2 km yağmur tabakası — GS'nin turuncu hattı neredeyse tüm sütunu (2.54 km dikey) keserken UAV 4'ün mavi hattı sadece 0.7 km dikey keser.</div>
   </div>
-  <div class="proactive"><strong>★ Proaktif Puan Noktası #1 (P1 vs. P2):</strong> "Saf en zayıf margin'de P2 (12.11 dB) P1'i (6.10 dB) geçer; ama dağlık Muğla'da θ_min ≥ 25° şartını yalnızca P1 sağlar (30.8° nom / 27.7° SK)."</div>
+  <div class="proactive"><strong>★ Proaktif Puan Noktası #1 (P1 vs. P2 — Anten Paterni!):</strong> "UAV'ler 2.5 km'de 1–1.5 km sırtları zaten aşıyor; asıl belirleyici Balanis cos²(ζ) patch paterni. P2'de UAV 4 (ζ=69.9°) −9.27 dB kaybedip 2.84 dB'ye (SK 1.67 dB) düşüyor; P1'de en zayıf link 6.10 dB (SK 3.92 dB)."</div>
 </div>
 
 <div class="slide-card">
@@ -1054,7 +1053,7 @@ MARGIN = Eb/N₀ − req = {d['EbN0_f1_clr']} − 4.50 = <span class="highlight-
       <tr class="hl-orange"><td>HAPS → Muğla GS</td><td class="r">25.00</td><td class="r">31.61</td><td class="r">31.64</td><td class="r">−0.101</td><td class="r">37.57°</td><td class="r">4.17</td><td class="r">0.1055</td></tr>
     </tbody>
   </table>
-  <p style="font-size:7.6pt; color:#34495E; margin:1.6mm 0 0 0;"><strong>SK en kötü durum (R = 3.0 km, A = 19.5–20.5 km):</strong> UAV 4 → <code>d = 36.90 km, θ = 27.68° (PASS ≥25°), Mrg = {e(m['SK_UAV4_MRG_CLR_DB'])} dB</code> · GS → <code>d = 34.35 km, θ = 33.77°, Clr = {e(m['SK_GS_MRG_CLR_DB'])} dB, R50 = {e(m['SK_GS_MRG_R50_DB'])} dB</code>.</p>
+  <p style="font-size:7.6pt; color:#34495E; margin:1.6mm 0 0 0;"><strong>SK en kötü durum (R = 3.0 km, A = 19.5–20.5 km):</strong> P1 UAV 4 (ζ=62.3°, G_t=−0.66 dBi) → <code>Mrg = {e(m['SK_UAV4_MRG_CLR_DB'])} dB</code> · P2 UAV 4 (ζ=71.5°) → <code>{e(m['P2_SK_UAV4_MRG_DB'])} dB</code> · P1 GS → <code>Clr {e(m['SK_GS_MRG_CLR_DB'])} dB, R50 {e(m['SK_GS_MRG_R50_DB'])} dB</code>.</p>
 </div>
 
 <div class="section-break"></div>
@@ -1079,7 +1078,7 @@ MARGIN = Eb/N₀ − req = {d['EbN0_f1_clr']} − 4.50 = <span class="highlight-
   <div class="slide-meta"><span class="slide-title">Slayt 11 — UAV → HAPS Access Link Budgets &amp; Position Sweep</span><span class="badge orange">Öğrenci 2 · 0:55 · 9:30–10:25</span></div>
   <div class="fig-wrap">
     <img src="{figs['fig4']}" alt="fig4">
-    <div class="fig-cap"><strong>Grafikte Neyi Gösterin?</strong> <em>Sol panel:</em> Yatay mesafe 0→70 km gittikçe slant range 17.5→72.3 km'ye çıkar, elevation 13.7°'ye iner. <em>Sağ panel:</em> Açık hava ve 50 mm/h fırtına eğrileri üst üste biner! U1–U4 noktalarının hepsi 15.56–21.03 dB arasındadır.</div>
+    <div class="fig-cap"><strong>Grafikte Neyi Gösterin?</strong> <em>Sol panel:</em> Yatay mesafe 0→70 km gittikçe slant range 17.5→72.3 km'ye çıkar, elevation 13.7°'ye iner. <em>Sağ panel:</em> Modellenen <code>cos²(ζ)</code> patch eğrisi ~56 km'de 0 dB'ye iner! U1–U4 arası 9.74–20.69 dB; açık hava ve 50 mm/h eğrileri üst üste biner.</div>
   </div>
   <div class="say-box">Yere bakan HAPS alıcısında <code>T_a = 290 K</code>, <code>T_sys = 638.9 K</code> ve <code>G/T = −16.05 dB/K</code> olduğunu, 2.55 GHz'te 50 mm/h yağmurun sadece <code>0.01 dB</code> kayıp yaptığını söyleyin.</div>
 </div>
@@ -1110,27 +1109,27 @@ MARGIN = Eb/N₀ − req = {d['EbN0_f1_clr']} − 4.50 = <span class="highlight-
   <div class="slide-meta"><span class="slide-title">Slayt 15 — Coverage Boundaries: Geometric vs. Link-Budget Reality</span><span class="badge orange">Öğrenci 2 · 0:50 · 13:40–14:30</span></div>
   <div class="fig-wrap">
     <img src="{figs['fig7']}" alt="fig7">
-    <div class="fig-cap"><strong>Grafikte Neyi Gösterin?</strong> <em>Sol panel:</em> 2.55 GHz erişimde tüm 15° (70.5 km) daire içinde margin pozitif. <em>Sağ panel:</em> Siyah kesikli 15° geometrik daire (70.50 km) dev gibi dururken, 50 mm/h fırtınada F1 turuncu dairesi <strong>34.0 km</strong>'ye (GS 25 km içeride), F3 kırmızı kesikli dairesi ise <strong>22.5 km</strong>'ye (GS dışarıda!) daralır.</div>
+    <div class="fig-cap"><strong>Grafikte Neyi Gösterin?</strong> <em>Sol panel:</em> Modellenen <code>cos²(ζ)</code> patch paterniyle 2.55 GHz erişim ~56 km'de 0 dB'ye iner (70.50 km'lik 15° geometrik dairenin içinde!). <em>Sağ panel:</em> Siyah kesikli 15° daire dev gibi dururken 50 mm/h fırtınada F1 turuncu dairesi <strong>34.0 km</strong>'ye (GS 25 km içeride), F3 kırmızı kesikli dairesi ise <strong>22.5 km</strong>'ye (GS dışarıda!) daralır.</div>
   </div>
   <div class="proactive"><strong>★ Proaktif Puan Noktası #8:</strong> "Sunumun en güçlü kapanış dersi: 70.50 km geometrik yarıçap servis garantisi demek değildir; gerçek sınırı yağmur ve gökyüzü gürültüsü belirler."</div>
 </div>
 
 <div class="slide-card s2">
   <div class="slide-meta"><span class="slide-title">Slayt 16 — Conclusions, Winning Baseline &amp; Live MATLAB Demo</span><span class="badge orange">Öğrenci 2 · 0:30 · 14:30–15:00</span></div>
-  <div class="say-box">"Özetle P1 + Sunglider HALE + 2.55 GHz FDMA + 31.15 GHz QPSK (F1) + A1 baseline mimarimiz; 15.56–21.03 dB access, 36.30 dB açık / 22.55 dB orta / 6.10 dB fırtına feeder margin, 73.86 W DC güç ve sub-ms gecikme ile tüm gereksinimleri karşılıyor. Aşırı fırtınalarda P1→P2 konumlama, A3 (0.90 m yer anteni) veya ACM (F2↔F1) geçişi önerilebilir. Dinlediğiniz için teşekkürler; 5 dakikalık soru-cevaba ve istenirse MATLAB üzerinden canlı parametre denemesine hazırız."</div>
+  <div class="say-box">"Özetle P1 + Sunglider HALE + 2.55 GHz FDMA + 31.15 GHz QPSK (F1) + A1 baseline mimarimiz; 9.74–20.69 dB access (cos²ζ patch modelli), 36.30 dB açık / 22.55 dB orta / 6.10 dB fırtına feeder margin, 73.86 W DC güç ve sub-ms gecikme ile tüm gereksinimleri karşılıyor. Sabit yer istasyonlarında A3 (0.90 m), açık havada ACM (F2↔F1) geçişi önerilebilir. Dinlediğiniz için teşekkürler; 5 dakikalık soru-cevaba ve istenirse MATLAB üzerinden canlı parametre denemesine hazırız."</div>
 </div>
 
 <div class="card orange-bg" style="margin-top:2.5mm;">
   <div class="card-head"><strong>Öğrenci 2 Hızlı Sayı Özeti — UAV 1–4 Access &amp; Yedek Slaytlar (Backup A / B)</strong><span class="badge orange">Bölüm II Özeti</span></div>
   <table class="compact" style="margin:0;">
     <thead>
-      <tr><th>Access Linki (2.55 GHz, P1)</th><th class="r">d_sph [km]</th><th class="r">L_FS [dB]</th><th class="r">A_r @50</th><th class="r">C/N₀ [dB-Hz]</th><th class="r">Eb/N₀ [dB]</th><th class="r">Margin (Açık)</th></tr>
+      <tr><th>Access Linki (2.55 GHz, P1)</th><th class="r">d_sph</th><th class="r">ζ [°]</th><th class="r">G_t(ζ)</th><th class="r">L_FS</th><th class="r">C/N₀</th><th class="r">Eb/N₀</th><th class="r">Margin (Açık)</th></tr>
     </thead>
     <tbody>
-      <tr><td>UAV 1 (Ula Forest)</td><td class="r">20.78</td><td class="r">126.93</td><td class="r">0.008 dB</td><td class="r">91.58</td><td class="r">24.38</td><td class="r"><span class="highlight-ok">19.88 dB</span></td></tr>
-      <tr><td>UAV 2 (Gökova Zone Center)</td><td class="r">18.20</td><td class="r">125.78</td><td class="r">0.007 dB</td><td class="r">92.73</td><td class="r">25.53</td><td class="r"><span class="highlight-ok">21.03 dB</span></td></tr>
-      <tr><td>UAV 3 (Marmaris Forest Edge)</td><td class="r">28.43</td><td class="r">129.65</td><td class="r">0.010 dB</td><td class="r">88.84</td><td class="r">21.64</td><td class="r"><span class="highlight-ok">17.14 dB</span></td></tr>
-      <tr class="hl-orange"><td>UAV 4 (Köyceğiz / Outer Edge)</td><td class="r">34.05</td><td class="r">131.22</td><td class="r">0.012 dB</td><td class="r">87.26</td><td class="r">20.06</td><td class="r"><span class="highlight-ans">15.56 dB</span></td></tr>
+      <tr><td>UAV 1 (Ula Forest)</td><td class="r">20.78 km</td><td class="r">32.67°</td><td class="r">4.50 dBi</td><td class="r">126.93</td><td class="r">90.08</td><td class="r">22.88</td><td class="r"><span class="highlight-ok">18.38 dB</span></td></tr>
+      <tr><td>UAV 2 (Gökova Zone Center)</td><td class="r">18.20 km</td><td class="r">15.99°</td><td class="r">5.66 dBi</td><td class="r">125.78</td><td class="r">92.39</td><td class="r">25.19</td><td class="r"><span class="highlight-ok">20.69 dB</span></td></tr>
+      <tr><td>UAV 3 (Marmaris Forest Edge)</td><td class="r">28.43 km</td><td class="r">52.10°</td><td class="r">1.77 dBi</td><td class="r">129.65</td><td class="r">84.60</td><td class="r">17.40</td><td class="r"><span class="highlight-ok">12.90 dB</span></td></tr>
+      <tr class="hl-orange"><td>UAV 4 (Köyceğiz / Outer Edge)</td><td class="r">34.05 km</td><td class="r">59.20°</td><td class="r">0.19 dBi</td><td class="r">131.22</td><td class="r">81.44</td><td class="r">14.24</td><td class="r"><span class="highlight-ans">9.74 dB</span></td></tr>
     </tbody>
   </table>
   <div class="two-col" style="margin-top:2.2mm; font-size:7.8pt;">
@@ -1162,12 +1161,12 @@ MARGIN = Eb/N₀ − req = {d['EbN0_f1_clr']} − 4.50 = <span class="highlight-
 <h3 class="sub-title">4.2 Tüm Alternatif Tasarım Karşılaştırmaları (P1–P3 · F1–F4 · A1–A3)</h3>
 <table class="compact">
   <thead>
-    <tr><th style="width:24%;">A. HAPS Konumu (F1, A1)</th><th class="r">UAV 4 θ</th><th class="r">UAV 4 Mrg</th><th class="r">GS θ</th><th class="r">GS 0 mm/h</th><th class="r">GS 15 mm/h</th><th class="r">GS 50 mm/h</th><th style="width:25%;">Tek Cümle Yorum</th></tr>
+    <tr><th style="width:22%;">A. HAPS Konumu (cos²ζ)</th><th class="r">UAV 4 ζ</th><th class="r">G_t(ζ)</th><th class="r">UAV 4 Mrg</th><th class="r">GS 0</th><th class="r">GS 15</th><th class="r">GS 50</th><th class="r" style="width:14%;">En Zayıf</th></tr>
   </thead>
   <tbody>
-    <tr class="hl-teal"><td>P1 [0, -25] (Baseline)</td><td class="r">30.80° (✓)</td><td class="r">15.56 dB</td><td class="r">37.57°</td><td class="r">36.30 dB</td><td class="r">22.55 dB</td><td class="r">6.10 dB</td><td>≥25° PASS (SK 27.7°)</td></tr>
-    <tr><td>P2 [0, 0] (GS üstü)</td><td class="r">20.11° (✗)</td><td class="r">12.11 dB</td><td class="r">90.00°</td><td class="r">40.87 dB</td><td class="r">31.46 dB</td><td class="r">14.78 dB</td><td>Fırtına yedeği; SK 18.5°</td></tr>
-    <tr class="hl-red"><td>P3 [0, -40] (Yangın kenarı)</td><td class="r">34.83°</td><td class="r">16.50 dB</td><td class="r">25.59°</td><td class="r">33.03 dB</td><td class="r">16.05 dB</td><td class="r"><span class="highlight-bad">−3.60 dB</span></td><td>50 mm/h'de kopuyor</td></tr>
+    <tr class="hl-teal"><td>P1 [0, -25] (Baseline) ★</td><td class="r">59.20°</td><td class="r">0.19 dBi</td><td class="r">9.74 dB</td><td class="r">36.30</td><td class="r">22.55</td><td class="r">6.10</td><td class="r"><strong>6.10 dB</strong></td></tr>
+    <tr><td>P2 [0, 0] (GS üstü)</td><td class="r">69.89°</td><td class="r">−3.27 dBi</td><td class="r">2.84 dB</td><td class="r">40.87</td><td class="r">31.46</td><td class="r">14.78</td><td class="r"><span class="highlight-warn">2.84 dB</span></td></tr>
+    <tr class="hl-red"><td>P3 [0, -40] (Yangın kenarı)</td><td class="r">55.17°</td><td class="r">1.14 dBi</td><td class="r">11.64 dB</td><td class="r">33.03</td><td class="r">16.05</td><td class="r"><span class="highlight-bad">−3.60</span></td><td class="r"><span class="highlight-bad">−3.60 dB</span></td></tr>
   </tbody>
 </table>
 
@@ -1216,8 +1215,8 @@ MARGIN = Eb/N₀ − req = {d['EbN0_f1_clr']} − 4.50 = <span class="highlight-
 
 <div class="qa-cat s1">A. Geometri, Konumlandırma &amp; Station-Keeping (S1–S4 · Ana Yanıtlayıcı: Öğrenci 1)</div>
 
-<div class="qa-item"><div class="qa-q"><span>S1. P2'nin en zayıf link margin'i (12.11 dB) P1'den (6.10 dB) yüksek; neden P1 baseline?</span><span class="badge">Öğr. 1</span></div>
-<div class="qa-a">Açık söyleyelim: saf RF margin açısından 50 mm/h fırtınada P2 kazanır (12.11 vs. 6.10 dB). Ancak dağlık Muğla arazisi ve yukarı bakan UAV patch anteni için <strong>θ_min,access ≥ 25°</strong> şartı koyduk. P1 bu şartı hem nominalde (30.80°) hem station-keeping köşesinde (27.68°) geçerken P2 (20.11°, SK 18.46°) kalıyor. Bu yüzden P1 baseline, P2 ise fırtına modu yedeğidir.</div></div>
+<div class="qa-item"><div class="qa-q"><span>S1. Neden P1 baseline? UAV'ler Muğla'nın dağlarının üstünde uçmuyor mu?</span><span class="badge">Öğr. 1</span></div>
+<div class="qa-a">Evet — 2.5 km MSL'deki UAV'ler ~1–1.5 km kıyı sırtlarını zaten aşıyor, bu yüzden yukarı giden UAV→HAPS ışınlarını arazi bloklamaz. P1'i kazandıran <strong>Balanis cos²(ζ) patch anten paterni (HPBW = 90°)</strong>: P2'de UAV 4 (ζ=69.89°) <strong>−9.27 dB</strong> kaybedip <strong>2.84 dB</strong>'ye (SK 1.67 dB!) düşerken, P1'in en zayıf linki <strong>6.10 dB</strong> (SK 3.92 dB) kalıyor.</div></div>
 
 <div class="qa-item"><div class="qa-q"><span>S2. Düz Dünya hatanız neden negatif (−0.130%), ders slaytlarında neden pozitif (+%0.5) idi?</span><span class="badge">Öğr. 1</span></div>
 <div class="qa-a">Neyi sabit tuttuğunuza bağlı. Slaytlar elevation açısı θ'yı sabit tuttuğu için eğri Dünya aşağı kaçar ve düz model slant range'i büyük tahmin eder (+%0.465 @30°). Biz yatay yay x'i sabit tuttuğumuz için Dünya eğriliği alt terminali aşağı indirir, gerçek yol uzar ve düz model küçük tahmin eder (−0.130% P1, −0.155% P2).</div></div>
@@ -1226,7 +1225,7 @@ MARGIN = Eb/N₀ − req = {d['EbN0_f1_clr']} − 4.50 = <span class="highlight-
 <div class="qa-a">GS 0.660 km MSL, UAV 2.500 km MSL, yağmur tavanı 3.2 km MSL ve HAPS 20.0 km MSL'dedir. AGL ile MSL karıştırılırsa hem dikey ayrım Δh hem de yağmur sütunu L_rain bozulur — özellikle tavanın sadece 0.7 km altındaki UAV'lerde büyük hata yaratır.</div></div>
 
 <div class="qa-item"><div class="qa-q"><span>S4. ITU-R F.2439-0 station-keeping silindiri en kötü durumda geometriyi ne kadar değiştirir?</span><span class="badge">Öğr. 1</span></div>
-<div class="qa-a">R_HAPS = 3.0 km ve 19.5–20.5 km aralığında UAV 4 mesafesi 34.05 → 36.90 km (θ: 30.80° → 27.68°), GS mesafesi 31.64 → 34.35 km (θ: 37.57° → 33.77°) olur. Eklenen FSPL 0.72 dB'nin altındadır; mevcut 15.56 dB access ve 6.10 dB fırtına margin'i bunu rahatlıkla emer.</div></div>
+<div class="qa-a">R_HAPS = 3.0 km ve 19.5–20.5 km aralığında P1 UAV 4 (A_min=19.5 km'de ζ=62.32°, G_t=−0.66 dBi) 9.74 → <strong>8.30 dB</strong>; P2 UAV 4 (ζ=71.54°) 2.84 → <strong>1.67 dB</strong>! GS F1 ise clear 36.30 → <strong>35.54 dB</strong>, 15 mm/h 22.55 → <strong>21.13 dB</strong>, 50 mm/h 6.10 → <strong>3.92 dB</strong>.</div></div>
 
 <div class="qa-cat s1">B. Platform Seçimi, Güç &amp; Enerji (S5–S9 · Ana Yanıtlayıcı: Öğrenci 1)</div>
 
@@ -1285,7 +1284,7 @@ MARGIN = Eb/N₀ − req = {d['EbN0_f1_clr']} − 4.50 = <span class="highlight-
 <div class="qa-a">Uniform model 50 mm/h sağanağın tüm 4.17 km eğik yolu aynı anda doldurduğunu varsayar (39.19 dB → −5.09 dB kesinti). <code>P.618-approx.</code> ise P.618 yatay yol küçültme faktörü r₀.₀₁'i (aslen %0.01 aşım hızı R₀.₀₁ için tanımlı) keyfi R değerlerine uygular ve 28.00 dB (+6.10 dB margin, SK 3.92 dB) verir. Tam istatistiksel R₀.₀₁ hesabı olmadığı için adını <strong>P.618-based approximation</strong> koyduk ve ikisini birden raporladık.</div></div>
 
 <div class="qa-item s2"><div class="qa-q"><span>S21. Muğla'yı 50 mm/h fırtına vurduğunda P1 uniform modelde koparsa ne yaparsınız?</span><span class="badge orange">Öğr. 2</span></div>
-<div class="qa-a">MATLAB sonuçlarımızla desteklenen 4 somut çözüm: (1) HAPS'i kuzeye P2 [0,0]'a kaydırmak (+8.68 dB → 14.78 dB); (2) Yer antenini 0.90 m yapmak (A3: +2.04 dB, daha az HAPS DC); (3) ACM kullanarak açık havada F2 16QAM, fırtınada F1 QPSK veya daha güçlü FEC/BPSK'ya düşmek; (4) Yedek site-diversity GS veya düşük hızlı sub-6 GHz acil kanal eklemek.</div></div>
+<div class="qa-a">MATLAB sonuçlarımızla desteklenen 4 somut çözüm: (1) Dış UAV yaklaştırılır veya takipli/yüksek kazançlı anten takılırsa HAPS'i P2 [0,0]'a kaydırmak (+8.68 dB → 14.78 dB GS); (2) Yer antenini 0.90 m yapmak (A3: +2.04 dB, daha az HAPS DC); (3) ACM kullanarak açık havada F2 16QAM, fırtınada F1 QPSK veya daha güçlü FEC/BPSK'ya düşmek; (4) Yedek site-diversity GS veya düşük hızlı sub-6 GHz acil kanal eklemek.</div></div>
 
 <div class="qa-item s2"><div class="qa-q"><span>S22. 0.2191 ms gerçek video gecikmesi midir? Arazi ve yangın dumanı etkiler mi?</span><span class="badge orange">Öğr. 2</span></div>
 <div class="qa-a">Hayır, 0.1195–0.2377 ms sadece RF ışık hızı yayılım gecikmesidir; gerçek gecikme codec, FEC interleaving ve buffering kaynaklıdır (onlarca ms). Arazi açısından h_UAV = 2.5 km ve θ &gt; 30.8° Muğla sırtlarını (~1–1.5 km) rahat aşar. İnce duman/kül partikülleri 2.55 GHz dalga boyundan çok küçük olduğu için zayıflama ihmal edilir, ancak termal hava akımları ve rüzgar UAV yönelimini (pointing) zorlayabilir.</div></div>
@@ -1294,7 +1293,7 @@ MARGIN = Eb/N₀ − req = {d['EbN0_f1_clr']} − 4.50 = <span class="highlight-
 <div class="qa-a">Asıl neden <strong>mevzuat</strong>: ITU RR 5.388A / Resolution 221 (Rev.WRC-23), 2110–2170 MHz bandını <strong>yalnızca IMT kullanıcı terminallerine yönelik HIBS service (access) linklerine</strong> tahsis eder — dedicated feeder/gateway linke değil! İkinci neden de 14.5× uzun dalga boyunun dev 0.60 / 1.20 m anten gerektirmesidir. F4 sadece teknik benchmark olarak tutuldu.</div></div>
 
 <div class="qa-item s2"><div class="qa-q"><span>S24. UAV patch 59° zenith dışı açıda gerçekten 6 dBi verir mi? Ve neden 2 W?</span><span class="badge orange">Öğr. 2</span></div>
-<div class="qa-a">Hayır — UAV 4 HAPS'i ζ = 59.2° (SK 62.3°) açıyla görür; yukarı bakan tipik bir patch anten bu açıda tepe kazancına göre ~3–6 dB (artı yatış/banking kaybı) kaybeder. <strong>15.56 dB</strong> (SK 14.85 dB) margin bu düşüşü rahatça emer. 2 W gücü tam bu güvenlik payı için tuttuk; takipli/yüksek kazançlı anten kullanılırsa güç düşürülebilir (örn. 0.5 W) veya modülasyon yükseltilebilir.</div></div>
+<div class="qa-a">Hayır — ve <code>calc_link_budget.m</code> artık <strong>Balanis cos²(ζ) patch paternini</strong> (HPBW = 90°, G₀ = 6.0 dBi) doğrudan modelliyor. P1 UAV 4 (ζ=59.2°) <strong>0.19 dBi</strong> (−5.81 dB kayıp) alır ve <strong>9.74 dB</strong> (SK 8.30 dB) margin kalır. 2 W çıkış gücü yatış/banking ve gövde gölgelemesi için tam yerinde bir güvenlik payı sağlar.</div></div>
 
 <div class="qa-item s2"><div class="qa-q"><span>S25. A3 hem margin (+2.04 dB) hem DC güçte A1'i geçiyor; neden A1 baseline? Eşit EIRP+G_r mi?</span><span class="badge orange">Öğr. 2</span></div>
 <div class="qa-a">Hayır — A2 (<strong>+3.57 dB</strong> net) ve A3 (<strong>+2.04 dB</strong> net) eşit EIRP+G_r karşılaştırmaları değildir. A1'i (0.45 m GS anteni) kompakt/taşınabilir baseline olarak tuttuk çünkü hüzme genişliği (<code>θ_3dB ≈ 1.50°</code>) A3'e (0.90 m, <code>0.75°</code>) göre <strong>2× geniştir</strong>: 4× az rüzgar yükü ve loiter yapan HAPS'i daha kolay takip sağlar. A3 sabit tesis yükseltmesidir.</div></div>
@@ -1368,7 +1367,7 @@ MARGIN = Eb/N₀ − req = {d['EbN0_f1_clr']} − 4.50 = <span class="highlight-
 <div class="card navy-bg" style="margin-top:3.5mm; text-align:center;">
   <strong style="color:#0D1F33; font-size:9.3pt;">Altın Özet — Sunumun Tek Cümlelik Mesajı</strong>
   <p style="margin:1.5mm 0 0 0; font-size:8.6pt; color:#1A2433;">
-    <em>"Türkiye (ITU Region 1) uyumlu <strong>P1 (≥25°) + Sunglider HALE + 2.55 GHz FDMA + 31.15 GHz QPSK (F1) + A1</strong> mimarisi, yalnızca <strong>73.86 W DC</strong> (varsayılan alt sistem tahminleriyle) ve <strong>4.43 kg</strong> payload gece bataryasıyla 4 Muğla UAV'sinden 21.00 Mbit/s görüntüyü <strong>sub-ms gecikme</strong> ve 50 mm/h fırtınada <strong>+6.10 dB</strong> (<code>P.618-approx.</code>, SK 3.92 dB) margin ile ulaştırır."</em>
+    <em>"Türkiye (ITU Region 1) uyumlu <strong>P1 + Sunglider HALE + 2.55 GHz FDMA (cos²ζ patch) + 31.15 GHz QPSK (F1) + A1</strong> mimarisi, <strong>73.86 W DC</strong> (varsayılan tahmin) ve <strong>4.43 kg</strong> payload bataryasıyla 4 UAV'den 21.00 Mbit/s görüntüyü <strong>sub-ms gecikme</strong> ve <strong>+6.10 dB</strong> (<code>P.618-approx.</code>, SK 3.92 dB) en zayıf link margin'i ile ulaştırır — P2'yi (2.84 dB, SK 1.67 dB) hesaplı RF fiziğiyle geride bırakır."</em>
   </p>
 </div>
 

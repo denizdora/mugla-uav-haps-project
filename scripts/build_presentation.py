@@ -651,7 +651,7 @@ def build_slide_02_mission(prs: Presentation, m: dict[str, str]) -> None:
         [
             {"runs": [("Altitude: ", {"bold": True}), ("2.500 km MSL", {})], "align": PP_ALIGN.CENTER, "space_after": 3},
             {"runs": [("Ula · Gökova · Marmaris · Köyceğiz", {"size": 9.3, "color": TEXT_MUTED})], "align": PP_ALIGN.CENTER, "space_after": 5},
-            {"runs": [("Antenna: ", {"bold": True}), ("6.0 dBi upward patch", {})], "align": PP_ALIGN.CENTER, "space_after": 2.5},
+            {"runs": [("Antenna: ", {"bold": True}), ("6.0 dBi cos²(ζ) patch (90°)", {})], "align": PP_ALIGN.CENTER, "space_after": 2.5},
             {"runs": [("RF Tx: ", {"bold": True}), ("2.00 W (33.01 dBm) / UAV", {})], "align": PP_ALIGN.CENTER, "space_after": 2.5},
             {"runs": [("Traffic: ", {"bold": True}), ("5.00 Mbit/s net each", {})], "align": PP_ALIGN.CENTER, "space_after": 0},
         ],
@@ -751,7 +751,7 @@ def build_slide_02_mission(prs: Presentation, m: dict[str, str]) -> None:
         tf_why,
         [
             {"runs": [("•  Coverage-Less Forest Terrain: ", {"bold": True}), ("Steep coastal ridges (~1–1.5 km) south of Muğla block cellular and direct UAV–GS line-of-sight.", {})]},
-            {"runs": [("•  High-Elevation Relay Advantage: ", {"bold": True}), ("At 20.0 km MSL, all 4 UAVs see > 30.8° elevation and sub-millisecond propagation delay.", {})]},
+            {"runs": [("•  High-Elevation Relay Advantage: ", {"bold": True}), ("At 20.0 km MSL, UAVs stay within ζ ≤ 59.2° of zenith with sub-ms delay (clearing 1–1.5 km ridges).", {})]},
             {"runs": [("•  Lower Path Loss vs. GEO: ", {"bold": True}), ("31.64 km slant range gives ~61 dB lower FSPL than a 36,000 km satellite — enabling compact 0.25 W RF hardware.", {})]},
             {"runs": [("•  Reproducible Simulation: ", {"bold": True}), ("Base MATLAB suite (", {}), ("params_config.m → run_all_analyses.m", {"font": FONT_MONO, "size": 9.2, "color": TEAL}), (") executes all 6 analysis phases with assertions.", {})]},
         ],
@@ -794,11 +794,11 @@ def build_slide_03_geometry_map(prs: Presentation, m: dict[str, str]) -> None:
         ),
         (
             NAVY,
-            "Why P1 [0, -25] Over P2?",
+            "Why P1 [0, -25] Beats P2?",
             [
-                ("Req.: ", "θ_min,access ≥ 25°"),
+                ("Patch: ", "cos²(ζ), HPBW = 90°"),
             ],
-            "Mountainous Muğla terrain: P1 stays 30.8° nom (27.7° SK PASS) vs. P2 20.1° (18.5° SK FAIL); P2 is storm fallback.",
+            "UAVs clear 1–1.5 km ridges; P2 (ζ = 69.9°) loses −9.27 dB → 2.84 dB margin vs. P1 weakest 6.10 dB.",
         ),
         (
             ORANGE,
@@ -832,10 +832,10 @@ def build_slide_03_geometry_map(prs: Presentation, m: dict[str, str]) -> None:
     set_notes(
         slide,
         "SÜRE: 1:00 (Öğrenci 1) — Geçen: 1:20 → 2:20.\n\n"
-        "ÖNE ÇIKAN SAVUNMA NOKTASI #1 (P1 vs. P2):\n"
-        "- Açıkça söyleyin: saf en zayıf link margin'ine göre P2 (12.11 dB) P1'den (6.10 dB @50 mm/h) yüksektir. Ancak dağlık Muğla arazisi ve yukarı bakan UAV patch anteni için θ_min,access ≥ 25° şartı koyduk.\n"
-        "- P1 bu şartı hem nominalde (30.80°) hem station-keeping sınırında (27.68°) geçiyor; P2 ise 20.11° (SK 18.46°) ile kalıyor. Bu yüzden P1 baseline, P2 ise fırtına modu yedeği (storm fallback).\n"
-        "- Sağdaki dikey kesite dikkat çekin: Tüm yükseklikler tek MSL datum'unda; UAV'ler 3.2 km yağmur tavanının sadece 0.7 km altındayken, Muğla GS 2.54 km altında kalıyor (rain-layer asymmetry)."
+        "ÖNE ÇIKAN SAVUNMA NOKTASI #1 (P1 vs. P2 — Anten Paterni!):\n"
+        "- UAV'ler 2.5 km MSL'de uçtuğu için 1–1.5 km Muğla sırtlarını zaten aşıyor; yani arazi blokajı söz konusu değil.\n"
+        "- Asıl belirleyici faktör Balanis cos²(ζ) yukarı bakan patch anten paterni (90° HPBW): P2'de UAV 4 zenith dışı 69.89° açıyla −9.27 dB kaybedip 2.84 dB'ye (SK 1.67 dB) düşüyor! P1'de ise en zayıf link 6.10 dB (feeder, SK 3.92 dB).\n"
+        "- Sağdaki dikey kesite dikkat çekin: Tüm yükseklikler tek MSL datum'unda; UAV'ler 3.2 km yağmur tavanının sadece 0.7 km altındayken, Muğla GS 2.54 km altında kalıyor."
     )
 
 
@@ -972,15 +972,15 @@ def build_slide_04_station_keeping(prs: Presentation, m: dict[str, str]) -> None
     )
 
     add_card(slide, 6.26, 3.88, 6.59, 1.42, fill=WHITE, border=BORDER, accent_left=TEAL)
-    add_textbox(slide, 6.50, 4.02, 6.18, 0.28, "Worst-Case Link Margins & θ_min ≥ 25° Check", size=12.0, bold=True, color=NAVY)
+    add_textbox(slide, 6.50, 4.02, 6.18, 0.28, "Worst-Case Link Margins (incl. cos²ζ Patch Roll-Off)", size=12.0, bold=True, color=NAVY)
     tf_r1 = add_textbox(slide, 6.50, 4.35, 6.18, 0.86)
     add_rich_paragraphs(
         tf_r1,
         [
-            {"runs": [("•  P1 SK Margin Impact: ", {"bold": True}), (f"UAV 4 clr: 15.56 → ", {}), (f"{m['SK_UAV4_MRG_CLR_DB']} dB", {"bold": True, "color": TEAL}), ("  |  GS clr: 36.30 → ", {}), (f"{m['SK_GS_MRG_CLR_DB']} dB", {"bold": True}), (f"  |  50 mm/h: 6.10 → {m['SK_GS_MRG_R50_DB']} dB.", {"bold": True, "color": ORANGE})]},
-            {"runs": [("•  Elevation Check (≥ 25°): ", {"bold": True}), (f"P1 stays ", {}), (f"27.68° (PASS)", {"bold": True, "color": GREEN}), (" at SK edge; P2 drops to ", {}), (f"{m['P2_SK_UAV4_EL_MIN_DEG']}° (FAIL)", {"bold": True, "color": RED}), (".", {})]},
+            {"runs": [("•  P1 SK Margins: ", {"bold": True}), ("UAV 4 (ζ=62.3°): 9.74 → ", {}), (f"{m['SK_UAV4_MRG_CLR_DB']} dB", {"bold": True, "color": TEAL}), ("  |  GS clr: ", {}), (f"{m['SK_GS_MRG_CLR_DB']} dB", {"bold": True}), (f"  |  50 mm/h: {m['SK_GS_MRG_R50_DB']} dB.", {"bold": True, "color": ORANGE})]},
+            {"runs": [("•  P1 vs. P2 Weakest SK: ", {"bold": True}), (f"P1 = ", {}), (f"{m['P1_SK_WEAKEST_MRG_DB']} dB", {"bold": True, "color": GREEN}), (" (feeder)  vs.  P2 = ", {}), (f"{m['P2_SK_UAV4_MRG_DB']} dB", {"bold": True, "color": RED}), (f" (UAV 4, ζ={m['P2_SK_UAV4_ZEN_DEG']}°).", {})]},
         ],
-        default_size=9.7,
+        default_size=9.6,
         space_after=4.5,
     )
 
@@ -1002,8 +1002,8 @@ def build_slide_04_station_keeping(prs: Presentation, m: dict[str, str]) -> None
         "SÜRE: 0:50 (Öğrenci 1) — Geçen: 2:20 → 3:10.\n\n"
         "KONUŞMA NOKTALARI:\n"
         "- Sabit kanatlı bir HAPS havada sabit kalamaz, aerodinamik taşıma için sürekli daire çizer. ITU-R F.2439-0 standardına göre R_HAPS = 3.0 km yarıçaplı ve ±0.5 km irtifalı (19.5–20.5 km MSL) bir station-keeping silindiri tanımladık.\n"
-        "- En kötü köşede UAV 4 slant range 34.05 → 36.90 km (θ: 30.80° → 27.68° ≥ 25° PASS; margin 15.56 → 14.85 dB). Muğla GS ise 31.64 → 34.35 km (θ: 37.57° → 33.77°; clear 36.30 → 35.54 dB, 50 mm/h P.618-approx. 6.10 → 3.92 dB).\n"
-        "- Karşılaştırma: P2 en kötü SK köşesinde 18.46°'ye düşüp 25° şartını sağlayamıyor. P1 güneye 3 km kaysa bile GS 28.0 km'de, yani fırtına sınırının güvenle içinde kalıyor."
+        "- En kötü köşede P1 UAV 4 (A_min=19.5 km'de en büyük açı ζ=62.32°, G_t=−0.66 dBi) margin 9.74 → 8.30 dB. Muğla GS ise clear 36.30 → 35.54 dB, 50 mm/h P.618-approx. 6.10 → 3.92 dB.\n"
+        "- Karşılaştırma: P2'de UAV 4 SK köşesinde ζ=71.54°'ye çıkarak sadece 1.67 dB margin bırakıyor (yatış/banking payı kalmıyor). P1 açık ara daha güvenli!"
     )
 
 
@@ -1203,7 +1203,7 @@ def build_slide_06_platforms(prs: Presentation, m: dict[str, str]) -> None:
     add_rich_paragraphs(
         tf_hw,
         [
-            {"runs": [("•  UAVs (4× Tactical Fixed-Wing): ", {"bold": True, "color": TEAL}), ("Electric/hybrid patrol at 2.500 km MSL (clears ~1–1.5 km Muğla ridges). Upward wide-beam patch (6.0 dBi, no heavy gimbal) + 2.00 W linearized PA.", {})]},
+            {"runs": [("•  UAVs (4× Tactical Fixed-Wing): ", {"bold": True, "color": TEAL}), ("Electric/hybrid patrol at 2.500 km MSL (clears ~1–1.5 km ridges). Upward patch (6.0 dBi peak, cos²ζ, 90° HPBW) + 2.00 W linearized PA.", {})]},
             {"runs": [("•  HAPS Payload (Sunglider-class): ", {"bold": True, "color": TEAL}), ("Wide-beam 12.0 dBi S-band access Rx array + 0.15 m Ka-band parabolic dish on 2-axis tracking gimbal (0.25 W RF feeder Tx).", {})]},
             {"runs": [("•  Muğla GS: ", {"bold": True, "color": TEAL}), ("Fixed rooftop 0.45 m tracking dish (41.47 dBi at 31.15 GHz) with LNA/downconverter.", {})]},
         ],
@@ -1538,7 +1538,7 @@ def build_slide_11_access_links(prs: Presentation, m: dict[str, str]) -> None:
     add_chrome(
         slide,
         "UAV → HAPS Access Link Budgets & Position Sweep",
-        "2.55 GHz FDMA delivers 15.56–21.03 dB clear-sky margin and is virtually immune to 50 mm/h rainfall",
+        "2.55 GHz FDMA with Balanis cos²(ζ) patch (HPBW = 90°) yields 9.74–20.69 dB clear margin and ~56 km max range",
         "STUDENT 2  ·  0:55",
         ORANGE,
         "11 / 16",
@@ -1546,53 +1546,52 @@ def build_slide_11_access_links(prs: Presentation, m: dict[str, str]) -> None:
 
     add_picture_fit(slide, FIG_DIR / "fig4_uav_position_sweep.png", 0.48, 1.03, 12.37, 3.80, frame=True, pad=0.06)
 
-    # Bottom left: UAV 1-4 summary table
-    add_textbox(slide, 0.48, 4.91, 8.05, 0.26, "UAV 1–4 → HAPS Access Summary (P1, 2.55 GHz, EIRP = 8.01 dBW, G/T = −16.05 dB/K)", size=9.8, bold=True, color=NAVY)
+    # Bottom left: UAV 1-4 summary table (now with zenith-dependent Gt(zeta)!)
+    add_textbox(slide, 0.48, 4.91, 8.05, 0.26, "UAV 1–4 Access Summary (P1, 2.55 GHz, cos²ζ Patch G₀=6.0 dBi, HAPS G/T=−16.05 dB/K)", size=9.6, bold=True, color=NAVY)
     build_table(
         slide,
         0.48,
         5.19,
         8.05,
         1.78,
-        headers=["UAV", "d_sph [km]", "L_FS [dB]", "A_r @50", "C/N₀ [dB-Hz]", "Eb/N₀ [dB]", "Mrg (Clr)"],
+        headers=["UAV", "d_sph", "ζ [°]", "G_t(ζ)", "L_FS", "C/N₀", "Eb/N₀", "Mrg (Clr)"],
         rows=[
-            ["UAV 1 (Ula Forest)", "20.78", "126.93", "0.008 dB", "91.58", "24.38", "19.88 dB"],
-            ["UAV 2 (Gökova Center)", "18.20", "125.78", "0.007 dB", "92.73", "25.53", "21.03 dB"],
-            ["UAV 3 (Marmaris Edge)", "28.43", "129.65", "0.010 dB", "88.84", "21.64", "17.14 dB"],
-            ["UAV 4 (Köyceğiz Outer)", "34.05", "131.22", "0.012 dB", "87.26", "20.06", "15.56 dB"],
+            ["UAV 1 (Ula Forest)", "20.78 km", "32.67°", "4.50 dBi", "126.93", "90.08", "22.88", "18.38 dB"],
+            ["UAV 2 (Gökova Center)", "18.20 km", "15.99°", "5.66 dBi", "125.78", "92.39", "25.19", "20.69 dB"],
+            ["UAV 3 (Marmaris Edge)", "28.43 km", "52.10°", "1.77 dBi", "129.65", "84.60", "17.40", "12.90 dB"],
+            ["UAV 4 (Köyceğiz Outer)", "34.05 km", "59.20°", "0.19 dBi", "131.22", "81.44", "14.24", "9.74 dB"],
         ],
-        col_widths=[2.12, 0.96, 0.94, 0.95, 1.12, 0.98, 0.98],
-        font_size=9.3,
-        header_size=9.2,
-        col_aligns=[PP_ALIGN.LEFT] + [PP_ALIGN.RIGHT] * 6,
-        bold_cols={0, 6},
+        col_widths=[2.02, 0.90, 0.72, 0.90, 0.85, 0.84, 0.84, 0.98],
+        font_size=9.1,
+        header_size=9.0,
+        col_aligns=[PP_ALIGN.LEFT] + [PP_ALIGN.RIGHT] * 7,
+        bold_cols={0, 7},
         highlight_rows={3: ORANGE_SOFT},
-        cell_color_overrides={(0, 6): GREEN, (1, 6): GREEN, (2, 6): GREEN, (3, 6): TEAL},
+        cell_color_overrides={(0, 7): GREEN, (1, 7): GREEN, (2, 7): GREEN, (3, 7): TEAL},
     )
 
-    # Bottom right: Ground-looking Rx & rain immunity card
+    # Bottom right: Ground-looking Rx & patch roll-off card
     add_card(slide, 8.73, 4.94, 4.12, 2.03, fill=WHITE, border=BORDER, accent_left=TEAL)
-    add_textbox(slide, 8.95, 5.08, 3.74, 0.30, "Ground-Looking Rx & Rain Immunity", size=11.0, bold=True, color=NAVY)
+    add_textbox(slide, 8.95, 5.08, 3.74, 0.30, "Modeled cos²(ζ) Patch & 2 W Rationale", size=11.0, bold=True, color=NAVY)
     tf_gl = add_textbox(slide, 8.95, 5.42, 3.74, 1.46)
     add_rich_paragraphs(
         tf_gl,
         [
-            {"runs": [("•  Warm-Earth Noise: ", {"bold": True}), ("HAPS looks down at Earth → ", {}), ("T_a = 290.0 K, T_sys = 638.9 K, G/T = −16.05 dB/K", {"font": FONT_MONO, "size": 8.6, "color": NAVY}), (".", {})], "space_after": 5},
-            {"runs": [("•  Rain Drop @50 mm/h: ", {"bold": True}), ("Only ", {}), ("−0.01 dB", {"bold": True, "color": GREEN}), (" (γ_r = 0.009 dB/km at 2.55 GHz; L_rain = 1.37 km).", {})], "space_after": 5},
-            {"runs": [("•  Patch & 2 W Headroom: ", {"bold": True}), ("At ζ = 59.2°, patch drops ~3–6 dB + banking; ", {}), ("15.56 dB margin", {"bold": True, "color": TEAL}), (" (14.85 SK) absorbs it (or allows cutting P_t).", {})], "space_after": 0},
+            {"runs": [("•  Warm-Earth Rx: ", {"bold": True}), ("T_a = 290 K, T_sys = 638.9 K, G/T = −16.05 dB/K; rain @50 mm/h = ", {}), ("−0.01 dB", {"bold": True, "color": GREEN}), (".", {})], "space_after": 4.5},
+            {"runs": [("•  Off-Zenith Roll-Off: ", {"bold": True}), ("UAV 4 (ζ=59.2°) loses ", {}), ("−5.81 dB", {"bold": True, "color": ORANGE}), (" (G_t=0.19 dBi); 0 dB crossover ≈ ", {}), ("56 km", {"bold": True, "color": TEAL}), (".", {})], "space_after": 4.5},
+            {"runs": [("•  Why 2.00 W / UAV: ", {"bold": True}), ("Leaves ", {}), ("9.74 dB", {"bold": True, "color": TEAL}), (" (8.30 SK) for banking & airframe shadowing.", {})], "space_after": 0},
         ],
-        default_size=9.5,
-        line_spacing=1.14,
+        default_size=9.4,
+        line_spacing=1.13,
     )
 
     set_notes(
         slide,
         "SÜRE: 0:55 (Öğrenci 2) — Geçen: 9:30 → 10:25.\n\n"
         "KONUŞMA NOKTALARI:\n"
-        "- En uzak devriye noktası olan UAV 4 (Köyceğiz, 34.05 km) bile clear sky'da 15.56 dB, 50 mm/h fırtınada ise 15.54 dB margin sağlıyor (sadece 0.01 dB yağmur kaybı!).\n"
-        "- HAPS alıcısının G/T değerinin neden negatif (−16.05 dB/K) olduğunu açıklayın: iki sebep var — geniş hüzmeli 12 dBi access anteni VE yere baktığı için sıcak Dünya gürültüsü (T_a = 290 K → T_sys = 638.9 K).\n"
-        "- Sağdaki position sweep grafiğinde clear sky ve 50 mm/h eğrilerinin 70 km boyunca neredeyse tamamen üst üste bindiğini gösterin.\n"
-        "- Olası soru: UAV 4 HAPS'i 59.2° zenith dışı açıyla görürken patch gerçekten 6 dBi verir mi? Hayır, ~3–6 dB düşüş ve yatış (banking) kaybı olur; 15.56 dB (SK 14.85 dB) margin ve 2 W güç tam bu payı korumak için seçildi."
+        "- Artık kodumuz Balanis cos²(ζ) patch paternini (HPBW = 90°) doğrudan hesaplıyor: UAV 4 (ζ = 59.2°) −5.81 dB kaybedip G_t = 0.19 dBi alıyor, buna rağmen 9.74 dB (SK 8.30 dB) margin kalıyor.\n"
+        "- HAPS alıcısının G/T değerinin neden negatif (−16.05 dB/K) olduğunu açıklayın: geniş hüzmeli 12 dBi access anteni VE yere baktığı için sıcak Dünya gürültüsü (T_a = 290 K → T_sys = 638.9 K).\n"
+        "- Sağdaki position sweep grafiğinde eğri artık ~56 km'de 0 dB'ye iniyor; 2.00 W çıkış gücü yatış/banking ve gölgeleme için gerçekçi bir güvenlik payı sağlıyor."
     )
 
 
@@ -1780,11 +1779,11 @@ def build_slide_14_alternatives(prs: Presentation, m: dict[str, str]) -> None:
     cols = [
         (
             TEAL,
-            "A. HAPS Positions (θ_min ≥ 25°)",
+            "A. HAPS Positions (cos²ζ Patch)",
             [
-                ("P1 [0, -25]  ★", "PASS (30.8° / SK 27.7°) · 6.10 dB @50", TEAL),
-                ("P2 [0, 0]", "12.11 dB worst-link (storm fallback) · FAIL 20.1°", NAVY),
-                ("P3 [0, -40]", "PASS 34.8° · GS FAILS storm (−3.60 dB)", RED),
+                ("P1 [0, -25]  ★", "Weakest 6.10 dB (SK 3.92) · UAV4 9.74 dB", TEAL),
+                ("P2 [0, 0]", "Weakest 2.84 dB (SK 1.67!) · ζ=69.9° −9.27 dB", ORANGE),
+                ("P3 [0, -40]", "UAV4 11.64 dB · GS FAILS storm (−3.60 dB)", RED),
             ],
         ),
         (
@@ -1830,7 +1829,7 @@ def build_slide_14_alternatives(prs: Presentation, m: dict[str, str]) -> None:
         "SÜRE: 1:05 (Öğrenci 2) — Geçen: 12:35 → 13:40.\n\n"
         "KONUŞMA NOKTALARI:\n"
         "- Figure 6'daki üç paneli soldan sağa özetleyin:\n"
-        "  (A) Konum: Açık söyleyelim — saf en zayıf link margin'inde P2 (12.11 dB) P1'i (6.10 dB) geçer (fırtına yedeği). Ama dağlık Muğla'da θ_min,access ≥ 25° şartını sadece P1 sağlar (30.8° nom / 27.7° SK vs. P2 20.1° / 18.5°). P3 fırtınada düşer (−3.60 dB).\n"
+        "  (A) Konum: cos²(ζ) patch paterni P1'i hesaplı olarak kazandırıyor! P2'de UAV 4 (ζ=69.89°) −9.27 dB anten kaybıyla 2.84 dB'ye (SK 1.67 dB) düşerken, P1'in en zayıf linki 6.10 dB (SK 3.92 dB) kalıyor. P3 fırtınada düşüyor (−3.60 dB).\n"
         "  (B) Frekans/Modülasyon: F2 (16QAM) bant genişliğini yarılar. F3 (38.5 GHz) fırtınada düşer. F4 (2.15 GHz) yalnızca sub-6 benchmark'tır çünkü Res. 221 feeder değil service link içindir (artı dev anten).\n"
         "  (C) Güç/Açıklık: A2 (+3.57 dB net) ve A3 (+2.04 dB net) eşit EIRP+G_r karşılaştırması değildir! A1, kompakt 0.45 m anteni ve 2× geniş hüzmesi (1.50° vs. 0.75°) sayesinde daha kolay takip ve düşük rüzgar yükü sunar; A3 sabit tesis yükseltmesidir."
     )
@@ -1868,7 +1867,7 @@ def build_slide_15_coverage(prs: Presentation, m: dict[str, str]) -> None:
         slide,
         "SÜRE: 0:50 (Öğrenci 2) — Geçen: 13:40 → 14:30.\n\n"
         "ÖNE ÇIKAN SAVUNMA NOKTASI #8 (Hafta 4 Temel Çıkarımı):\n"
-        "- Sol panel: 2.55 GHz UAV access linki 15° geometrik kapsama alanının (70.50 km yarıçap, 15,614 km²) tamamında güçlü kalıyor.\n"
+        "- Sol panel: Modellenen cos²(ζ) patch paterniyle 2.55 GHz erişim linki de ~56 km'de 0 dB'ye iner (70.50 km'lik 15° geometrik çemberin içinde!).\n"
         "- Sağ panel: Ka-band feeder gerçeği! 50 mm/h fırtınada F1'in kullanılabilir yarıçapı 70.50 km'den 34.0 km'ye (%48) düşüyor — GS 25.0 km'de olduğu için içeride kalıyor. F3 (38.50 GHz) ise 22.5 km'ye kadar daralıp GS'yi dışarıda bırakıyor!\n"
         "- Kapanış mesajı: Sadece geometrik görüş açısı (LoS) servis garantisi değildir; yağmur zayıflaması ve gökyüzü gürültüsü asıl sınırı belirler."
     )
@@ -1902,7 +1901,7 @@ def build_slide_16_conclusions(prs: Presentation, m: dict[str, str]) -> None:
 
     # 4 Outcome KPI cards
     cards = [
-        ("15.56–21.03 dB", "Access Link Margin", "UAV 1–4 @ 2.55 GHz FDMA\nOnly −0.01 dB drop at 50 mm/h", TEAL),
+        ("9.74–20.69 dB", "Access Link Margin", "cos²(ζ) patch · 8.30 dB SK worst\nOnly −0.01 dB drop at 50 mm/h", TEAL),
         ("6.10 dB @50 mm/h", "Feeder Margin (F1)", "36.30 dB clr (35.54 SK) · P.618-approx.\nUniform bound: −5.09 dB @50", ORANGE),
         ("73.86 W DC", "HAPS Payload Budget", "24.6% of Sunglider 300 W\n1.108 kWh (4.43 kg) night battery", GREEN),
         ("0.166–0.238 ms", "Propagation Delay", "One-way UAV → HAPS → GS\n≪ codec & buffering latency", RGBColor(0x4E, 0xA8, 0xDE)),
@@ -1919,7 +1918,7 @@ def build_slide_16_conclusions(prs: Presentation, m: dict[str, str]) -> None:
     # Adaptive Operational Upgrades strip
     add_textbox(slide, 0.65, 4.38, 12.0, 0.28, "ADAPTIVE UPGRADE PATHS FOR EXTREME STORM SEASONS", size=9.2, bold=True, color=RGBColor(0xF6, 0xAD, 0x7A))
     upgrades = [
-        ("Reposition  P1 → P2", "+8.68 dB storm margin (14.78 dB @50 mm/h)\nUAV 4 remains healthy at 12.11 dB", TEAL),
+        ("Reposition  P1 → P2 (conditional)", "GS +8.68 dB (14.78 dB @50 mm/h)\nOnly if outer UAV moves closer/tracks", TEAL),
         ("Upgrade GS Dish  A1 → A3", "0.90 m ground dish gives +2.04 dB margin\nLowers HAPS DC draw (73.86 → 73.18 W)", GREEN),
         ("Adaptive Coding & Mod. (ACM)", "Switch F2 (16QAM) ↔ F1 (QPSK)\nSaves 50% BW in clear sky (8.75 MHz)", ORANGE),
     ]
@@ -1964,9 +1963,9 @@ def build_slide_17_backup_a(prs: Presentation, m: dict[str, str]) -> None:
     cards = [
         (
             0.48, 1.12, TEAL,
-            "1. Why P1 Over P2 & Flat-Earth Sign Flip",
+            "1. Why P1 Beats P2 (cos²ζ) & Flat-Earth Sign",
             [
-                ("•  P1 vs. P2 (θ_min,access ≥ 25°): ", "P2 wins pure worst-link margin (12.11 vs. 6.10 dB @50 mm/h) — storm fallback — but fails ≥25° (20.11°, SK 18.46°). P1 passes (30.80°, SK 27.68°)."),
+                ("•  P1 vs. P2 (calculated RF physics): ", "UAVs (2.5 km) clear 1–1.5 km ridges — no terrain blockage. Balanis cos²(ζ) patch loses −9.27 dB at P2 (ζ=69.9°) → 2.84 dB (SK 1.67 dB) vs. P1 weakest 6.10 dB (SK 3.92 dB)."),
                 ("•  Flat-Earth Error Sign: ", "Holding horizontal arc x fixed → Earth curves down → flat underestimates (−0.130%). Slides held θ fixed (+0.5% overestimate)."),
                 ("•  Verification: ", "calc_geometry.m cross-checks forward cosine law vs. inverse formula within 10⁻⁶ km on every link."),
             ],
@@ -1985,8 +1984,8 @@ def build_slide_17_backup_a(prs: Presentation, m: dict[str, str]) -> None:
             "3. Why F4 Fails, Patch Roll-Off & 2 W UAV Tx",
             [
                 ("•  Why Not F4 (2.15 GHz)? ", "ITU RR 5.388A / Res. 221 allocates 2110–2170 MHz strictly to HIBS service (access) links — NOT feeder links — plus huge 0.6/1.2 m dishes."),
-                ("•  UAV Patch @ ζ = 59.2°: ", "Real patch drops ~3–6 dB off zenith + banking; 15.56 dB (14.85 SK) absorbs it."),
-                ("•  Why 2.00 W / UAV? ", "Deliberate roll-off & banking headroom; could cut Tx power or raise mod. order with tracking antennas."),
+                ("•  UAV Patch @ ζ = 59.2°: ", "Modeled cos²(ζ) gives G_t = 0.19 dBi (−5.81 dB), leaving 9.74 dB (8.30 SK) margin."),
+                ("•  Why 2.00 W / UAV? ", "Directly motivated headroom for banking & airframe shadowing after roll-off."),
             ],
         ),
         (

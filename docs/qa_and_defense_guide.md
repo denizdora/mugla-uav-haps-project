@@ -12,8 +12,8 @@
 
 Mentioning these briefly *before* the instructor asks shows deep systems-engineering judgment and pre-empts the hardest defense questions.
 
-1. **Why `P1` Over `P2` (Explicit `θ_min,access ≥ 25°`):**  
-   Call out explicitly that on **pure worst-link RF margin**, `P2` beats `P1` (`12.11 dB` vs. `6.10 dB` at 50 mm/h). We keep `P1` because mountainous Muğla terrain and upward-patch roll-off motivate **`θ_min,access ≥ 25°`**: `P1` passes both nominally (`30.80°`) and at the station-keeping edge (`27.68°`), whereas `P2` fails (`20.11°`, SK `18.46°`). `P2` is our storm-mode fallback.
+1. **Why `P1` Beats `P2` (Modeled `cos²(ζ)` Patch Pattern, Not Terrain):**  
+   UAVs at `2.500 km` MSL already clear Muğla's 1–1.5 km ridges, so upward UAV→HAPS rays are **not** terrain-blocked. The real bottleneck is the Balanis `cos²(ζ)` upward patch (`HPBW = 90°`): at `P2`, UAV 4 (`ζ = 69.89°`) suffers **`-9.27 dB`** roll-off, dropping to **`2.84 dB`** (`1.67 dB` SK). `P1` keeps weakest-link margin at **`6.10 dB`** (`3.92 dB` SK).
 2. **Flat-Earth Error Sign Flip (Fixed `x` vs. Fixed `θ`):**  
    Point out on Slide 5 that our flat-Earth range *underestimates* spherical range (`-0.130%` for UAV 4 at `P1`), whereas the course slides showed an *overestimate* (`+0.5%` at `θ = 30°`). Explain why: holding **horizontal arc `x` fixed** pulls the curved Earth surface *down* (increasing slant range), while holding **elevation angle `θ` fixed** lets the curved Earth drop away so the ray reaches altitude sooner.
 3. **ITU Region 1 Regulatory Trap:**  
@@ -35,8 +35,8 @@ Mentioning these briefly *before* the instructor asks shows deep systems-enginee
 
 ### A. Geometry & Placement (Student 1)
 
-**Q1. Why keep `P1` when `P2` has a higher worst-link margin (`12.11 dB` vs. `6.10 dB`)?**  
-*Model Answer:* On pure link margin in a 50 mm/h storm, `P2` indeed wins (`12.11 dB` vs. `6.10 dB` for `P1` under `P.618-approx.`). However, over mountainous Muğla terrain and with an upward UAV patch antenna, we enforce **`θ_min,access ≥ 25°`**. `P1` passes both nominally (`30.80°`) and at the station-keeping edge (`27.68°`), while `P2` fails (`20.11°` nominal, `18.46°` SK edge). Thus `P1` is the baseline and `P2` is the storm-mode fallback.
+**Q1. Why keep `P1` over `P2`? Isn't the UAV above Muğla's mountains?**  
+*Model Answer:* Yes—at `2.500 km` MSL, the UAVs already clear the ~1–1.5 km coastal ridges, so upward UAV→HAPS rays are **not** terrain-blocked even at `P2`'s `20.1°` elevation. What actually favors `P1` is the **modeled Balanis `cos²(ζ)` upward patch pattern** (`HPBW = 90°`, `G₀ = 6.0 dBi`): at `P2`, UAV 4 views the HAPS at `ζ = 69.89°`, losing **`-9.27 dB`** (`G_t = -3.27 dBi`), so margin falls to **`2.84 dB`** (`1.67 dB` at SK edge—barely leaving room for banking). At `P1`, UAV 4 (`ζ = 59.20°`) stays at `9.74 dB`, so `P1` wins on weakest-link margin (`6.10 dB` vs. `2.84 dB` nom; `3.92` vs. `1.67 dB` SK).
 
 **Q2. Why is your flat-Earth error negative (`-0.130%`), when the lecture slides showed a positive overestimate (`+0.5%`)?**  
 *Model Answer:* It depends on what is held fixed. The slides held **elevation angle `θ`** fixed (e.g., `30°`), where flat Earth ignores the Earth curving away and **overestimates** slant range (`+0.465%` at 20 km). Our `calc_geometry.m` holds **horizontal ground arc `x`** fixed, where Earth curvature drops the lower terminal relative to the HAPS tangent plane, slightly increasing true slant range—so flat Earth **underestimates** it (`-0.130%` for UAV 4 at `P1`, `-0.155%` at `P2`).
@@ -46,7 +46,7 @@ Mentioning these briefly *before* the instructor asks shows deep systems-enginee
 
 **Q4. How much does the ITU-R F.2439-0 station-keeping cylinder change your worst-case geometry and margins?**  
 *Model Answer:* With `R_HAPS = 3.0 km` and `A = 19.5–20.5 km` around `P1`:
-* UAV 4 range grows `34.05 → 36.90 km`, elevation drops `30.80° → 27.68°`, and clear margin drops `15.56 → 14.85 dB`.
+* UAV 4 range grows `34.05 → 36.90 km`, elevation drops `30.80° → 27.68°`, and clear margin drops `9.74 → 8.30 dB`.
 * Muğla GS range grows `31.64 → 34.35 km`, elevation drops `37.57° → 33.77°`; feeder margin moves `36.30 → 35.54 dB` (clear), `22.55 → 21.13 dB` (15 mm/h), and `6.10 → 3.92 dB` (50 mm/h `P.618-approx.`).
 
 ---
@@ -124,7 +124,7 @@ already refers all receiver losses and noise **back to the antenna terminal**. T
 *Model Answer:* Primarily for **regulatory reasons**: under ITU RR **5.388A / Resolution 221 (Rev.WRC-23)**, `2110–2170 MHz` is identified **strictly for HIBS service (access) links to IMT user terminals, NOT dedicated gateway/feeder links**. Secondarily, the 14.5× longer wavelength demands impractical `0.60 m / 1.20 m` dishes. We keep `F4` strictly as a sub-6 GHz engineering benchmark.
 
 **Q24. Does the UAV upward patch really deliver 6 dBi at 59° off zenith? And why 2 W per UAV?**  
-*Model Answer:* No—UAV 4 views the HAPS at `ζ = 59.20°` off zenith (~62.3° at SK edge), where a typical patch antenna drops ~3–6 dB relative to boresight, plus banking loss. Our **`15.56 dB` margin** (`14.85 dB` SK) absorbs that roll-off comfortably. Keeping `2.00 W` per UAV buys that intentional safety margin; with a higher-gain/gimbaled antenna, Tx power could be reduced (e.g., to 0.5 W) or traded for higher-order modulation.
+*Model Answer:* No—and our `calc_link_budget.m` now **explicitly models** the Balanis `cos²(ζ)` patch pattern (`HPBW = 90°`, `G₀ = 6.0 dBi` at zenith). At `P1`, UAV 4 (`ζ = 59.20°`) gets **`0.19 dBi`** (`-5.81 dB` roll-off), leaving **`9.74 dB`** nominal (**`8.30 dB`** SK worst-case)—sensible headroom for banking and airframe shadowing. That makes **`2.00 W`** per UAV directly well-motivated rather than excessive.
 
 **Q25. `A3` beats `A1` on both margin (`+2.04 dB`) and DC power—why keep `A1`? And are `A1–A3` iso-(`EIRP+Gr`)?**  
 *Model Answer:* No—`A2` and `A3` are **not** constant-(`EIRP + G_r`) trades: `A2` adds `+3.57 dB` net and `A3` adds `+2.04 dB` net. We keep `A1` (`0.45 m` GS dish) as the compact portable/rooftop baseline because its beamwidth (`θ_3dB ≈ 1.50°`) is **2× wider** than `A3` (`0.90 m`, `0.75°`), giving 4× lower wind load and easier HAPS tracking. `A3` is the recommended fixed-site pedestal upgrade.

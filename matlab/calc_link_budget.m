@@ -46,6 +46,11 @@ function LB = calc_link_budget(cfg, geom, rain_rate_mmh, P)
     if isfield(cfg, 'use_tx_dish') && cfg.use_tx_dish
         % Parabolic dish gain: G = eta * (pi * D / lambda)^2
         Gt_dBi = 10 * log10(cfg.eta_tx) + 20 * log10(pi * cfg.D_tx_m / lambda_m);
+    elseif isfield(cfg, 'use_patch_pattern') && cfg.use_patch_pattern
+        % Balanis cos^q(zeta) upward microstrip patch radiation pattern:
+        %   G_t(zeta) [dBi] = G0_dBi + 10*q*log10(cos(zeta)), zenith zeta = 90 - el
+        cos_z  = max(1e-4, cosd(geom.zen_sph_deg));
+        Gt_dBi = cfg.Gt_dBi + 10.0 * cfg.patch_q * log10(cos_z);
     else
         Gt_dBi = cfg.Gt_dBi;
     end

@@ -47,8 +47,9 @@ prn('With %.0f%% framing overhead: %.2f Mbit/s/UAV | %.2f Mbit/s agg info\n', ..
     P.framing_overhead*100, P.Rb_info_per_uav/1e6, P.Rb_agg_info/1e6);
 prn('Rain model (primary): %s-approx. (uniform-layer also reported) | h_rain = %.1f km\n', ...
     upper(P.rain_model), P.h_rain_km);
-prn('Access min elevation req: theta_min >= %.1f deg (mountainous Mugla terrain)\n\n', ...
-    P.el_min_access_deg);
+patch_hpbw_deg = 2 * acosd(0.5 ^ (1 / P.access.patch_q));
+prn('UAV upward patch: G0 = %.1f dBi, cos^%.1f(zeta) pattern (HPBW = %.0f deg)\n\n', ...
+    P.access.Gt_dBi, P.access.patch_q, patch_hpbw_deg);
 
 %% ========================================================================
 %% PHASE 1: GEOMETRY & STATION-KEEPING ENVELOPE (P1, P2, P3)
@@ -130,9 +131,9 @@ prn('  UAV 4 (nom->worst): x=%.1f->%.1f km | d=%.2f->%.2f km | el=%.2f->%.2f deg
 prn('  GS    (nom->worst): x=%.1f->%.1f km | d=%.2f->%.2f km | el=%.2f->%.2f deg\n', ...
     g_gs_nom.x_km, g_gs_far.x_km, g_gs_nom.d_sph_km, g_gs_maxd.d_sph_km, ...
     g_gs_nom.el_sph_deg, g_gs_far.el_sph_deg);
-prn('  P2 UAV 4 SK worst : x=%.1f->%.1f km | el=%.2f->%.2f deg (vs req >= %.1f deg)\n\n', ...
+prn('  P2 UAV 4 SK worst : x=%.1f->%.1f km | el=%.2f->%.2f deg (zeta=%.2f->%.2f deg)\n\n', ...
     g_p2_u4_nom.x_km, g_p2_u4_far.x_km, g_p2_u4_nom.el_sph_deg, g_p2_u4_far.el_sph_deg, ...
-    P.el_min_access_deg);
+    g_p2_u4_nom.zen_sph_deg, g_p2_u4_far.zen_sph_deg);
 
 %% ========================================================================
 %% PHASE 2: HAPS PAYLOAD DC POWER & NIGHT-TIME BATTERY SIZING
@@ -243,22 +244,30 @@ lb_gs_r15 = calc_link_budget(P.feeder_base, geom_gs{1}, 15, P);
 lb_gs_r50 = calc_link_budget(P.feeder_base, geom_gs{1}, 50, P);
 print_detailed_lb(prn, lb_gs_clr, lb_gs_r15, geom_gs{1});
 
-% Station-keeping worst-case link margins at P1
-%   Clear sky: max slant range (R=+3 km, A_max=20.5 km)
-%   Rainy GS : lowest elevation / longest rain path (R=+3 km, A_min=19.5 km)
-lb_u4_sk_clr = calc_link_budget(P.access,      g_u4_maxd, 0,  P);
-lb_gs_sk_clr = calc_link_budget(P.feeder_base, g_gs_maxd, 0,  P);
-lb_gs_sk_r15 = calc_link_budget(P.feeder_base, g_gs_far,  15, P);
-lb_gs_sk_r50 = calc_link_budget(P.feeder_base, g_gs_far,  50, P);
+% Station-keeping worst-case link margins at P1 (and P2 UAV 4 for comparison)
+%   Access UAV 4: check BOTH A_min (largest zeta / roll-off) and A_max (largest d)
+lb_u4_sk_amin = calc_link_budget(P.access, g_u4_far,  0, P);
+lb_u4_sk_amax = calc_link_budget(P.access, g_u4_maxd, 0, P);
+if lb_u4_sk_amin.Margin_dB <= lb_u4_sk_amax.Margin_dB
+    lb_u4_sk_clr = lb_u4_sk_amin; g_u4_sk_worst = g_u4_far;
+else
+    lb_u4_sk_clr = lb_u4_sk_amax; g_u4_sk_worst = g_u4_maxd;
+end
+lb_p2_u4_sk  = calc_link_budget(P.access,      g_p2_u4_far, 0,  P);
+lb_gs_sk_clr = calc_link_budget(P.feeder_base, g_gs_maxd,   0,  P);
+lb_gs_sk_r15 = calc_link_budget(P.feeder_base, g_gs_far,    15, P);
+lb_gs_sk_r50 = calc_link_budget(P.feeder_base, g_gs_far,    50, P);
 prn('\n>> Station-Keeping Worst-Case Link Margins (%s: R=%.1f km, A=%.1f-%.1f km):\n', ...
     P.haps_positions(1).id, P.R_haps_km, P.A_min_km, P.A_max_km);
-prn('  UAV 4 Access (Clr, A_max): d=%.2f km, el=%.2f deg -> Margin = %.2f dB (nom %.2f dB)\n', ...
-    g_u4_maxd.d_sph_km, g_u4_maxd.el_sph_deg, lb_u4_sk_clr.Margin_dB, lb_u4_clr.Margin_dB);
-prn('  GS F1 (Clr, A_max)       : d=%.2f km, el=%.2f deg -> Margin = %.2f dB (nom %.2f dB)\n', ...
+prn('  P1 UAV 4 Access (Clr)    : d=%.2f km, zeta=%.2f deg, Gt=%.2f dBi -> Margin = %.2f dB (nom %.2f dB)\n', ...
+    g_u4_sk_worst.d_sph_km, g_u4_sk_worst.zen_sph_deg, lb_u4_sk_clr.Gt_dBi, lb_u4_sk_clr.Margin_dB, lb_u4_clr.Margin_dB);
+prn('  P2 UAV 4 Access (Clr)    : d=%.2f km, zeta=%.2f deg, Gt=%.2f dBi -> Margin = %.2f dB\n', ...
+    g_p2_u4_far.d_sph_km, g_p2_u4_far.zen_sph_deg, lb_p2_u4_sk.Gt_dBi, lb_p2_u4_sk.Margin_dB);
+prn('  P1 GS F1 (Clr, A_max)    : d=%.2f km, el=%.2f deg -> Margin = %.2f dB (nom %.2f dB)\n', ...
     g_gs_maxd.d_sph_km, g_gs_maxd.el_sph_deg, lb_gs_sk_clr.Margin_dB, lb_gs_clr.Margin_dB);
-prn('  GS F1 (15 mm/h, A_min)   : d=%.2f km, el=%.2f deg -> Margin = %.2f dB (nom %.2f dB)\n', ...
+prn('  P1 GS F1 (15 mm/h, A_min): d=%.2f km, el=%.2f deg -> Margin = %.2f dB (nom %.2f dB)\n', ...
     g_gs_far.d_sph_km, g_gs_far.el_sph_deg, lb_gs_sk_r15.Margin_dB, lb_gs_r15.Margin_dB);
-prn('  GS F1 (50 mm/h, A_min)   : d=%.2f km, el=%.2f deg -> Margin = %.2f dB (nom %.2f dB)\n', ...
+prn('  P1 GS F1 (50 mm/h, A_min): d=%.2f km, el=%.2f deg -> Margin = %.2f dB (nom %.2f dB)\n', ...
     g_gs_far.d_sph_km, g_gs_far.el_sph_deg, lb_gs_sk_r50.Margin_dB, lb_gs_r50.Margin_dB);
 
 prn('\n>> Feeder Rain-Rate Table (%s, %s: %.2f GHz, %s) — P.618-approx. vs Uniform Layer\n', ...
@@ -313,8 +322,13 @@ end
 % Maximum horizontal range where UAV access margin >= 0 dB
 idx_ok = find(mrg_uav_clr >= 0);
 x_uav_max_link_km = x_sweep(idx_ok(end));
-prn('UAV->HAPS max horizontal distance (Margin >= 0 dB, clear): >%.0f km (el=%.1f deg)\n', ...
-    x_uav_max_link_km, el_sweep(idx_ok(end)));
+if x_uav_max_link_km >= max(x_sweep)
+    x_uav_max_str = sprintf('>%.0f km', max(x_sweep));
+else
+    x_uav_max_str = sprintf('~%.0f km', x_uav_max_link_km);
+end
+prn('UAV->HAPS max horizontal distance (Margin >= 0 dB, clear): %s (el=%.1f deg)\n', ...
+    x_uav_max_str, el_sweep(idx_ok(end)));
 
 % 5b. Total one-way propagation delay (UAV -> HAPS -> Mugla GS)
 tau_all_p1 = zeros(1, n_uav);
@@ -759,13 +773,13 @@ for iu = 1:n_uav
     lb_u = calc_link_budget(P.access, geom_uav{1,iu}, 0, P);
     plot(geom_uav{1,iu}.x_km, lb_u.Margin_dB, 'o', 'MarkerSize', 7.5, 'MarkerFaceColor', c_orange, ...
          'MarkerEdgeColor', c_dark, 'HandleVisibility', 'off');
-    text(geom_uav{1,iu}.x_km, lb_u.Margin_dB - 1.3, sprintf('U%d', iu), ...
+    text(geom_uav{1,iu}.x_km, lb_u.Margin_dB - 1.5, sprintf('U%d', iu), ...
          'HorizontalAlignment', 'center', 'FontSize', 8.5, 'FontWeight', 'bold', 'Color', c_dark);
 end
 xlabel('UAV Horizontal Distance from HAPS Nadir (km)');
 ylabel('Link Margin above Req. E_b/N_0 (dB)');
-title(sprintf('UAV\\rightarrowHAPS Link Margin vs. Position (%.2f GHz)', P.access.f_GHz));
-xlim([min(x_sweep) max(x_sweep)]); ylim([min(0, min(mrg_uav_r50)-2), max(24, max(mrg_uav_clr)+3)]);
+title(sprintf('UAV\\rightarrowHAPS Margin (%.2f GHz, cos^%.0f\\zeta Patch)', P.access.f_GHz, P.access.patch_q));
+xlim([min(x_sweep) max(x_sweep)]); ylim([min(-6, min(mrg_uav_r50)-2), max(24, max(mrg_uav_clr)+3)]);
 legend('Location', 'southwest', 'FontSize', 8.5);
 
 save_fig(f4, fullfile(P.fig_dir, 'fig4_uav_position_sweep.png'));
@@ -912,7 +926,7 @@ plot(p1_xy(1), p1_xy(2), '^', 'MarkerSize', 11, 'MarkerFaceColor', c_orange, 'Ma
 plot(P.gs_pos_km(1), P.gs_pos_km(2), 's', 'MarkerSize', 9, 'MarkerFaceColor', 'r', 'MarkerEdgeColor', 'k');
 xlabel('East Distance from Mugla GS (km)');
 ylabel('North Distance from Mugla GS (km)');
-title('UAV Access Coverage: Margin Map vs. \theta_{min} Contours');
+title('UAV Access Coverage: Margin (cos^2\zeta Patch) vs. \theta_{min}');
 axis equal;
 xlim([min(P.cov_east_km) max(P.cov_east_km)]);
 ylim([min(P.cov_north_km) max(P.cov_north_km)]);
@@ -962,8 +976,8 @@ M = build_metrics_struct(P, geom_uav, geom_gs, ...
     pwr_ap, Rs_fdma_Hz, Bocc_fdma_Hz, Btot_fdma_Hz, ...
     Rs_tdma_Hz, Bocc_tdma_Hz, Pt_tdma_W, tdma_pwr_pen_dB, dt_diff_us, ...
     lb_u4_clr, lb_u4_r50, lb_gs_clr, lb_gs_r15, lb_gs_r50, ...
-    lb_u4_sk_clr, lb_gs_sk_clr, lb_gs_sk_r15, lb_gs_sk_r50, ...
-    x_sweep, d_sweep, el_sweep, x_uav_max_link_km, ...
+    lb_u4_sk_clr, lb_p2_u4_sk, lb_gs_sk_clr, lb_gs_sk_r15, lb_gs_sk_r50, ...
+    x_sweep, d_sweep, el_sweep, x_uav_max_link_km, x_uav_max_str, patch_hpbw_deg, ...
     tau_min_ms, tau_all_p1, tau_max_ms, ...
     pos_summary, freq_summary, ap_summary, R_sw, mrg_f_p618, mrg_f1_unif);
 
@@ -1055,8 +1069,8 @@ function M = build_metrics_struct(P, geom_uav, geom_gs, ...
     pwr_ap, Rs_fdma_Hz, Bocc_fdma_Hz, Btot_fdma_Hz, ...
     Rs_tdma_Hz, Bocc_tdma_Hz, Pt_tdma_W, tdma_pwr_pen_dB, dt_diff_us, ...
     lb_u4_clr, lb_u4_r50, lb_gs_clr, lb_gs_r15, lb_gs_r50, ...
-    lb_u4_sk_clr, lb_gs_sk_clr, lb_gs_sk_r15, lb_gs_sk_r50, ...
-    x_sweep, d_sweep, el_sweep, x_uav_max_link_km, ...
+    lb_u4_sk_clr, lb_p2_u4_sk, lb_gs_sk_clr, lb_gs_sk_r15, lb_gs_sk_r50, ...
+    x_sweep, d_sweep, el_sweep, x_uav_max_link_km, x_uav_max_str, patch_hpbw_deg, ...
     tau_min_ms, tau_all_p1, tau_max_ms, ...
     pos_summary, freq_summary, ap_summary, R_sw, mrg_f_p618, mrg_f1_unif)
     % Packages all computed scalars and formatted Markdown tables into struct M
@@ -1165,15 +1179,30 @@ function M = build_metrics_struct(P, geom_uav, geom_gs, ...
 
     M.SK_UAV4_D_MAX_KM     = sprintf('%.2f', g_u4_maxd.d_sph_km);
     M.SK_UAV4_EL_MIN_DEG   = sprintf('%.2f', g_u4_far.el_sph_deg);
+    M.SK_UAV4_ZEN_MAX_DEG  = sprintf('%.2f', g_u4_far.zen_sph_deg);
     M.SK_GS_X_MAX_KM       = sprintf('%.1f', g_gs_far.x_km);
     M.SK_GS_D_MAX_KM       = sprintf('%.2f', g_gs_maxd.d_sph_km);
     M.SK_GS_EL_MIN_DEG     = sprintf('%.2f', g_gs_far.el_sph_deg);
-    M.EL_MIN_ACCESS_DEG    = sprintf('%.0f', P.el_min_access_deg);
+    M.P2_UAV4_ZEN_DEG      = sprintf('%.2f', geom_uav{2,4}.zen_sph_deg);
     M.P2_SK_UAV4_EL_MIN_DEG= sprintf('%.2f', g_p2_u4_far.el_sph_deg);
+    M.P2_SK_UAV4_ZEN_DEG   = sprintf('%.2f', g_p2_u4_far.zen_sph_deg);
     M.SK_UAV4_MRG_CLR_DB   = sprintf('%.2f', lb_u4_sk_clr.Margin_dB);
+    M.SK_UAV4_GT_DBI       = sprintf('%.2f', lb_u4_sk_clr.Gt_dBi);
+    M.P2_SK_UAV4_MRG_DB    = sprintf('%.2f', lb_p2_u4_sk.Margin_dB);
     M.SK_GS_MRG_CLR_DB     = sprintf('%.2f', lb_gs_sk_clr.Margin_dB);
     M.SK_GS_MRG_R15_DB     = sprintf('%.2f', lb_gs_sk_r15.Margin_dB);
     M.SK_GS_MRG_R50_DB     = sprintf('%.2f', lb_gs_sk_r50.Margin_dB);
+    M.PATCH_Q              = sprintf('%.1f', P.access.patch_q);
+    M.PATCH_HPBW_DEG       = sprintf('%.0f', patch_hpbw_deg);
+    lb_p2_u4_nom = calc_link_budget(P.access, geom_uav{2,4}, 0, P);
+    M.P1_UAV4_GT_DBI       = sprintf('%.2f', lb_u4_clr.Gt_dBi);
+    M.P1_UAV4_ROLLOFF_DB   = sprintf('%.2f', lb_u4_clr.Gt_dBi - P.access.Gt_dBi);
+    M.P2_UAV4_GT_DBI       = sprintf('%.2f', lb_p2_u4_nom.Gt_dBi);
+    M.P2_UAV4_ROLLOFF_DB   = sprintf('%.2f', lb_p2_u4_nom.Gt_dBi - P.access.Gt_dBi);
+    M.P1_WEAKEST_MRG_DB    = sprintf('%.2f', min(pos_summary(1,2), pos_summary(1,6)));
+    M.P2_WEAKEST_MRG_DB    = sprintf('%.2f', min(pos_summary(2,2), pos_summary(2,6)));
+    M.P1_SK_WEAKEST_MRG_DB = sprintf('%.2f', min(lb_u4_sk_clr.Margin_dB, lb_gs_sk_r50.Margin_dB));
+    M.P2_SK_WEAKEST_MRG_DB = sprintf('%.2f', lb_p2_u4_sk.Margin_dB);
 
     %% --- 3. Platform, Payload DC Power & Night-Energy Scalars ---
     pw1 = pwr_ap{1}; pw2 = pwr_ap{2}; pw3 = pwr_ap{3};
@@ -1282,11 +1311,16 @@ function M = build_metrics_struct(P, geom_uav, geom_gs, ...
     M.A3_MRG50_DB = sprintf('%.2f', ap_summary(3,4));
 
     %% --- 5. Link Budgets, Rain & Delays ---
-    uav_mrgs = zeros(1, n_uav);
+    uav_mrgs  = zeros(1, n_uav);
+    uav_eirps = zeros(1, n_uav);
     for iu = 1:n_uav
-        uav_mrgs(iu) = calc_link_budget(P.access, geom_uav{1,iu}, 0, P).Margin_dB;
+        lbu_tmp = calc_link_budget(P.access, geom_uav{1,iu}, 0, P);
+        uav_mrgs(iu)  = lbu_tmp.Margin_dB;
+        uav_eirps(iu) = lbu_tmp.EIRP_dBW;
     end
     M.UAV_EIRP_DBW      = sprintf('%.2f', lb_u4_clr.EIRP_dBW);
+    M.UAV_EIRP_MIN_DBW  = sprintf('%.2f', min(uav_eirps));
+    M.UAV_EIRP_MAX_DBW  = sprintf('%.2f', max(uav_eirps));
     M.HAPS_GR_DBI       = sprintf('%.2f', lb_u4_clr.Gr_dBi);
     M.HAPS_TA_K         = sprintf('%.1f', lb_u4_clr.Ta_eff_K);
     M.HAPS_TSYS_K       = sprintf('%.1f', lb_u4_clr.T_sys_K);
@@ -1334,6 +1368,7 @@ function M = build_metrics_struct(P, geom_uav, geom_gs, ...
     M.D_SWEEP_MAX_KM  = sprintf('%.1f', max(d_sweep));
     M.EL_SWEEP_MIN_DEG = sprintf('%.1f', min(el_sweep));
     M.X_UAV_MAX_KM    = sprintf('%.0f', x_uav_max_link_km);
+    M.X_UAV_MAX_STR   = x_uav_max_str;
 
     M.TAU_MIN_MS      = sprintf('%.4f', tau_min_ms);
     M.TAU_MIN_US      = sprintf('%.1f', tau_min_ms * 1e3);
@@ -1444,16 +1479,17 @@ function M = build_metrics_struct(P, geom_uav, geom_gs, ...
         '| Overall Suitability | **Preferred** — continuous low-power PA, no tight sync | Penalizes small-UAV battery/PA linearity & complexity |'};
     M.TABLE_FDMA_TDMA = strjoin(rows, nl);
 
-    % Table 5: UAV 1..N Access summary
+    % Table 5: UAV 1..N Access summary (with zenith-angle-dependent patch gain)
     rows = { ...
-        '| UAV | $d_{\text{sph}}$ [km] | $L_{\text{FS}}$ [dB] | $A_{\text{rain}}$ @50 mm/h | $L_{\text{path}}$ (Clr) | $C/N_0$ [dB-Hz] | $E_b/N_0$ [dB] | Margin (Clr) |'; ...
-        '|---|---:|---:|---:|---:|---:|---:|---:|'};
+        '| UAV | $d_{\text{sph}}$ [km] | $\zeta$ [deg] | $G_t(\zeta)$ [dBi] | $L_{\text{FS}}$ [dB] | $A_{\text{rain}}$ @50 | $C/N_0$ [dB-Hz] | $E_b/N_0$ [dB] | Margin (Clr) |'; ...
+        '|---|---:|---:|---:|---:|---:|---:|---:|---:|'};
     for iu = 1:n_uav
-        l0 = calc_link_budget(P.access, geom_uav{1,iu}, 0, P);
-        l5 = calc_link_budget(P.access, geom_uav{1,iu}, 50, P);
-        rows{end+1} = sprintf('| %s | %.2f | %.2f | %.3f dB | %.2f | %.2f | %.2f | **%.2f dB** |', ...
-            P.uav_names{iu}, geom_uav{1,iu}.d_sph_km, l0.L_FS_dB, l5.A_rain_dB, ...
-            l0.L_path_dB, l0.CN0_dBHz, l0.EbN0_avail_dB, l0.Margin_dB); %#ok<AGROW>
+        gu = geom_uav{1,iu};
+        l0 = calc_link_budget(P.access, gu, 0, P);
+        l5 = calc_link_budget(P.access, gu, 50, P);
+        rows{end+1} = sprintf('| %s | %.2f | %.2f | %.2f | %.2f | %.3f dB | %.2f | %.2f | **%.2f dB** |', ...
+            P.uav_names{iu}, gu.d_sph_km, gu.zen_sph_deg, l0.Gt_dBi, l0.L_FS_dB, ...
+            l5.A_rain_dB, l0.CN0_dBHz, l0.EbN0_avail_dB, l0.Margin_dB); %#ok<AGROW>
     end
     M.TABLE_ACCESS_UAVS = strjoin(rows, nl);
 
@@ -1500,14 +1536,17 @@ function M = build_metrics_struct(P, geom_uav, geom_gs, ...
     end
     M.TABLE_FEEDER_RAIN = strjoin(rows, nl);
 
-    % Table 8: Alternative HAPS Positions (with >= 25 deg access elevation check)
+    % Table 8: Alternative HAPS Positions (decided by calculated cos^2(zeta) patch physics)
     rows = { ...
-        sprintf('| Position | UAV 4 $\\theta$ (≥%s°) | UAV 4 Mrg (Clr) | GS $\\theta$ | GS Mrg (0) | GS Mrg (15) | GS Mrg (50) |', M.EL_MIN_ACCESS_DEG); ...
-        '|---|---:|---:|---:|---:|---:|---:|'};
+        '| Position | UAV 4 $\zeta$ | $G_t(\zeta)$ [dBi] | UAV 4 Mrg (Clr) | GS Mrg (0) | GS Mrg (15) | GS Mrg (50) | Weakest Link |'; ...
+        '|---|---:|---:|---:|---:|---:|---:|---:|'};
     for ip = 1:n_pos
-        el_tag = 'PASS'; if pos_summary(ip,1) < P.el_min_access_deg, el_tag = 'FAIL'; end
-        rows{end+1} = sprintf('| **%s** `%s` | %.2f° (%s) | %.2f dB | %.2f° | %.2f dB | %.2f dB | **%.2f dB** |', ...
-            P.haps_positions(ip).id, fmt_xy(P.haps_positions(ip).pos_km), pos_summary(ip,1), el_tag, pos_summary(ip,2:6)); %#ok<AGROW>
+        lb_u4_p = calc_link_budget(P.access, geom_uav{ip,4}, 0, P);
+        weak_m  = min(pos_summary(ip,2), pos_summary(ip,6));
+        rows{end+1} = sprintf('| **%s** `%s` | %.2f° | %.2f | %.2f dB | %.2f dB | %.2f dB | %.2f dB | **%.2f dB** |', ...
+            P.haps_positions(ip).id, fmt_xy(P.haps_positions(ip).pos_km), ...
+            geom_uav{ip,4}.zen_sph_deg, lb_u4_p.Gt_dBi, pos_summary(ip,2), ...
+            pos_summary(ip,4), pos_summary(ip,5), pos_summary(ip,6), weak_m); %#ok<AGROW>
     end
     M.TABLE_ALT_POSITIONS = strjoin(rows, nl);
 

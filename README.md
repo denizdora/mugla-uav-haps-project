@@ -40,8 +40,9 @@ EE 563 course project designing and analyzing a two-hop **UAV → HAPS → Groun
 
 ## Headline Results (Auto-Pulled from `outputs/metrics.json`)
 
-- **Selected Architecture:** Sunglider-class fixed-wing HALE HAPS at `P1 = [0, -25]` km (`20.0 km` MSL; meets `θ_min,access ≥ 25°`, SK `27.68°`) · **2.55 GHz FDMA** access (`20.00 MHz` total) · **31.15 GHz QPSK** feeder (`F1`, `17.50 MHz` occupied, `A1` dishes `0.15 m / 0.45 m`).
-- **UAV 1–4 Access Margins:** `15.56–21.03 dB` clear sky (`14.85 dB` SK worst-case; absorbs off-boresight patch roll-off & banking vs. TDMA `+6.35 dB` peak-power penalty).
+- **Selected Architecture:** Sunglider-class fixed-wing HALE HAPS at `P1 = [0, -25]` km (`20.0 km` MSL) · **2.55 GHz FDMA** access (`20.00 MHz` total, Balanis `cos²(ζ)` patch `90°` HPBW) · **31.15 GHz QPSK** feeder (`F1`, `17.50 MHz` occupied, `A1` dishes `0.15 m / 0.45 m`).
+- **UAV 1–4 Access Margins:** `9.74–20.69 dB` clear sky (`8.30 dB` SK worst-case; calculated with zenith-dependent `G_t(ζ)` roll-off: `-5.81 dB` at P1 vs. `-9.27 dB` at P2).
+- **Weakest-Link Comparison (`P1` vs. `P2`):** `6.10 dB` at `P1` (feeder, `3.92 dB` SK) vs. `2.84 dB` at `P2` (UAV 4 patch roll-off, `1.67 dB` SK).
 - **HAPS → GS Feeder Margins (`F1`):** `36.30 dB` clear (`35.54 dB` SK) · `22.55 dB` @ 15 mm/h (`21.13 dB` SK) · `6.10 dB` @ 50 mm/h (`P.618-approx.`, `-5.09 dB` uniform).
 - **HAPS Payload DC Draw:** `73.86 W` (`24.6%` of Sunglider `300 W`; non-PA loads assumed class-level estimates), `1.108 kWh` (`4.43 kg`) payload-only night battery.
 - **Usable 50 mm/h Storm Radius (`P.618-approx.`):** `34.0 km` (`F1`, 31.15 GHz) vs. `22.5 km` (`F3`, 38.50 GHz) — compared to `70.50 km` geometric `15°` footprint.

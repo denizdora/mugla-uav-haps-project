@@ -67,10 +67,6 @@ function P = params_config()
     P.A_min_km  = 19.5;               % Lower altitude bound [km MSL]
     P.A_max_km  = 20.5;               % Upper altitude bound [km MSL]
 
-    % Minimum UAV access elevation requirement (mountainous Mugla terrain
-    % clearance & upward-patch off-boresight zenith control)
-    P.el_min_access_deg = 25.0;
-
     % Three candidate HAPS horizontal positions for Alternative Design study
     P.haps_positions(1).id     = 'P1';
     P.haps_positions(1).pos_km = [0.0, -25.0];
@@ -112,12 +108,18 @@ function P = params_config()
     P.access.tdma_overhead   = 0.08;      % Preamble + guard-time framing overhead for TDMA
 
     % UAV Transmitter RF parameters (2.55 GHz)
-    P.access.Pt_W            = 2.0;       % Post-back-off RF transmit power [W] (3.01 dBW / 33.01 dBm)
-    P.access.L_tx_dB         = 1.0;       % Tx cable / feeder / connector loss [dB]
-    P.access.use_tx_dish     = false;     % UAV uses wide-beam upward patch antenna
-    P.access.Gt_dBi          = 6.0;       % Fixed boresight/patrol-edge gain [dBi]
-    P.access.D_tx_m          = NaN;       % Not a parabolic dish
-    P.access.eta_tx          = NaN;
+    %   Upward-facing microstrip patch modeled with Balanis cos^q(zeta) pattern:
+    %     G_t(zeta) [dBi] = G0_dBi + 10*q*log10(cos(zeta))
+    %   where zeta = 90 - el is the off-zenith angle.
+    %   q = 2.0 gives HPBW = 90 deg (D0 = 2(q+1) = 7.78 dBi, ~66% eff -> 6.0 dBi).
+    P.access.Pt_W              = 2.0;   % Post-back-off RF transmit power [W] (3.01 dBW / 33.01 dBm)
+    P.access.L_tx_dB           = 1.0;   % Tx cable / feeder / connector loss [dB]
+    P.access.use_tx_dish       = false; % UAV uses upward microstrip patch (no gimbal)
+    P.access.use_patch_pattern = true;  % Enable zenith-angle-dependent patch roll-off
+    P.access.patch_q           = 2.0;   % Power-cosine exponent (HPBW = 90 deg)
+    P.access.Gt_dBi            = 6.0;   % Peak boresight (zenith zeta=0) gain [dBi]
+    P.access.D_tx_m            = NaN;   % Not a parabolic dish
+    P.access.eta_tx            = NaN;
 
     % HAPS Access Receiver RF parameters (2.55 GHz, GROUND-LOOKING -> warm Earth!)
     P.access.use_rx_dish     = false;     % Wide multi-beam / sector access antenna
