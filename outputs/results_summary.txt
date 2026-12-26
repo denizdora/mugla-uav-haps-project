@@ -6,7 +6,8 @@
 Datum: MSL | Re = 6371.0 km | c = 299792458 m/s | kB = 1.3806e-23 J/K
 Service: 4 UAVs x 5.00 Mbit/s net = 20.00 Mbit/s agg net
 With 5% framing overhead: 5.25 Mbit/s/UAV | 21.00 Mbit/s agg info
-Rain model (primary): P618 (uniform-layer also reported) | h_rain = 3.2 km
+Rain model (primary): P618-approx. (uniform-layer also reported) | h_rain = 3.2 km
+Access min elevation req: theta_min >= 25.0 deg (mountainous Mugla terrain)
 
 ---------------------------------------------------------------------
 PHASE 1: 3D GEOMETRY (FLAT vs SPHERICAL) & STATION-KEEPING WORST CASE
@@ -39,6 +40,7 @@ PHASE 1: 3D GEOMETRY (FLAT vs SPHERICAL) & STATION-KEEPING WORST CASE
 >> Station-Keeping Cylinder Worst-Case Check (P1: R=3.0 km, A=19.5-20.5 km):
   UAV 4 (nom->worst): x=29.2->32.2 km | d=34.05->36.90 km | el=30.80->27.68 deg
   GS    (nom->worst): x=25.0->28.0 km | d=31.64->34.35 km | el=37.57->33.77 deg
+  P2 UAV 4 SK worst : x=47.2->50.2 km | el=20.11->18.46 deg (vs req >= 25.0 deg)
 
 ---------------------------------------------------------------------
 PHASE 2: HAPS PAYLOAD DC POWER & NIGHT-TIME BATTERY SIZING
@@ -50,7 +52,7 @@ PHASE 2: HAPS PAYLOAD DC POWER & NIGHT-TIME BATTERY SIZING
   Subtotal = 65.00 W | DC-DC loss (eta=88%) = 8.86 W | TOTAL BUS DC = 73.86 W
   Payload night energy (12 h, 80% DoD): req=0.886 kWh | nom=1.108 kWh | batt=4.43 kg
     vs Fixed-Wing HALE (Zephyr-class)             (100 W):  73.9% [PASS] | total batt=6.4 kWh (25.4 kg)
-    vs Fixed-Wing HALE (Sunglider-class, Selected) (300 W):  24.6% [PASS] | total batt=8.6 kWh (34.4 kg)
+    vs Fixed-Wing HALE (Sunglider-class, Selected) (300 W):  24.6% [PASS] | payload batt only (flight power multi-kW / N/A)
     vs Stratospheric Airship (Stratobus-class)    (2500 W):   3.0% [PASS] | total batt=23.6 kWh (94.4 kg)
     vs Stratospheric Balloon (Loon-class)         (150 W):  49.2% [PASS] | total batt=1.9 kWh (7.4 kg)
 
@@ -60,7 +62,7 @@ PHASE 2: HAPS PAYLOAD DC POWER & NIGHT-TIME BATTERY SIZING
   Subtotal = 72.00 W | DC-DC loss (eta=88%) = 9.82 W | TOTAL BUS DC = 81.82 W
   Payload night energy (12 h, 80% DoD): req=0.982 kWh | nom=1.227 kWh | batt=4.91 kg
     vs Fixed-Wing HALE (Zephyr-class)             (100 W):  81.8% [PASS] | total batt=6.5 kWh (25.9 kg)
-    vs Fixed-Wing HALE (Sunglider-class, Selected) (300 W):  27.3% [PASS] | total batt=8.7 kWh (34.9 kg)
+    vs Fixed-Wing HALE (Sunglider-class, Selected) (300 W):  27.3% [PASS] | payload batt only (flight power multi-kW / N/A)
     vs Stratospheric Airship (Stratobus-class)    (2500 W):   3.3% [PASS] | total batt=23.7 kWh (94.9 kg)
     vs Stratospheric Balloon (Loon-class)         (150 W):  54.5% [PASS] | total batt=2.0 kWh (7.9 kg)
 
@@ -70,7 +72,7 @@ PHASE 2: HAPS PAYLOAD DC POWER & NIGHT-TIME BATTERY SIZING
   Subtotal = 64.40 W | DC-DC loss (eta=88%) = 8.78 W | TOTAL BUS DC = 73.18 W
   Payload night energy (12 h, 80% DoD): req=0.878 kWh | nom=1.098 kWh | batt=4.39 kg
     vs Fixed-Wing HALE (Zephyr-class)             (100 W):  73.2% [PASS] | total batt=6.3 kWh (25.4 kg)
-    vs Fixed-Wing HALE (Sunglider-class, Selected) (300 W):  24.4% [PASS] | total batt=8.6 kWh (34.4 kg)
+    vs Fixed-Wing HALE (Sunglider-class, Selected) (300 W):  24.4% [PASS] | payload batt only (flight power multi-kW / N/A)
     vs Stratospheric Airship (Stratobus-class)    (2500 W):   2.9% [PASS] | total batt=23.6 kWh (94.4 kg)
     vs Stratospheric Balloon (Loon-class)         (150 W):  48.8% [PASS] | total batt=1.8 kWh (7.4 kg)
 
@@ -146,19 +148,25 @@ PHASE 4: COMPLETE BASELINE LINK BUDGETS (P1: [0, -25] km, H=20 km)
   Required Eb/N0 [dB]                        4.50         4.50
   LINK MARGIN [dB]                          36.30        22.55
 
->> Feeder Rain-Rate Table (P1, F1: 31.15 GHz, QPSK) — P.618 vs Uniform Layer
-  R[mm/h] gam[dB/k]  Ar_P618  Ar_Unif    Ta[K]  Tsys[K] Mrg_P618 Mrg_Unif
-        0    0.000     0.00     0.00     45.0    333.6    36.30    36.30
-        5    1.031     4.30     4.30    183.2    471.8    30.49    30.49
-       15    2.961    11.67    12.34    250.0    538.6    22.55    21.86
-       30    5.760    19.51    24.00    262.5    551.2    14.61    10.11
-       50    9.407    28.00    39.19    264.7    553.3     6.10    -5.09
+>> Station-Keeping Worst-Case Link Margins (P1: R=3.0 km, A=19.5-20.5 km):
+  UAV 4 Access (Clr, A_max): d=36.90 km, el=29.05 deg -> Margin = 14.85 dB (nom 15.56 dB)
+  GS F1 (Clr, A_max)       : d=34.35 km, el=35.15 deg -> Margin = 35.54 dB (nom 36.30 dB)
+  GS F1 (15 mm/h, A_min)   : d=33.78 km, el=33.77 deg -> Margin = 21.13 dB (nom 22.55 dB)
+  GS F1 (50 mm/h, A_min)   : d=33.78 km, el=33.77 deg -> Margin = 3.92 dB (nom 6.10 dB)
+
+>> Feeder Rain-Rate Table (P1, F1: 31.15 GHz, QPSK) — P.618-approx. vs Uniform Layer
+  R[mm/h] gam[dB/k] Ar_P618ap  Ar_Unif    Ta[K]  Tsys[K] Mrg_P618ap Mrg_Unif
+        0    0.000      0.00     0.00     45.0    333.6      36.30    36.30
+        5    1.031      4.30     4.30    183.2    471.8      30.49    30.49
+       15    2.961     11.67    12.34    250.0    538.6      22.55    21.86
+       30    5.760     19.51    24.00    262.5    551.2      14.61    10.11
+       50    9.407     28.00    39.19    264.7    553.3       6.10    -5.09
 
 >> Feeder Option RF Characteristics:
   F1: 31.15 GHz QPSK (Baseline)     : Gt=31.58 dBi | Gr=41.47 dBi | Rs=14.00 Msym/s | Bocc=17.50 MHz
   F2: 31.15 GHz 16QAM               : Gt=31.58 dBi | Gr=41.47 dBi | Rs=7.00 Msym/s | Bocc=8.75 MHz
   F3: 38.50 GHz QPSK                : Gt=33.42 dBi | Gr=43.31 dBi | Rs=14.00 Msym/s | Bocc=17.50 MHz
-  F4: 2.15 GHz QPSK (HIBS Sub-6)    : Gt=20.40 dBi | Gr=26.77 dBi | Rs=14.00 Msym/s | Bocc=17.50 MHz
+  F4: 2.15 GHz QPSK (Sub-6 Benchmark): Gt=20.40 dBi | Gr=26.77 dBi | Rs=14.00 Msym/s | Bocc=17.50 MHz
 
 ---------------------------------------------------------------------
 PHASE 5: CHANNEL SWEEPS & END-TO-END PROPAGATION DELAY
@@ -185,7 +193,7 @@ PHASE 6: ALL ALTERNATIVE DESIGN COMPARISONS
   F1: 31.15 GHz QPSK (Baseline)      17.50   31.58   41.47   36.30   22.55    6.10
   F2: 31.15 GHz 16QAM                 8.75   31.58   41.47   32.30   18.55    2.10
   F3: 38.50 GHz QPSK                 17.50   33.42   43.31   37.56   19.19   -1.82
-  F4: 2.15 GHz QPSK (HIBS Sub-6)     17.50   20.40   26.77   35.29   35.28   35.26
+  F4: 2.15 GHz QPSK (Sub-6 Benchmark)   17.50   20.40   26.77   35.29   35.28   35.26
 
 >> 6C. Power & Aperture Comparison (at P1, 31.15 GHz QPSK):
   Option                                                   P_dc[W]    Mrg0   Mrg15   Mrg50
@@ -194,10 +202,10 @@ PHASE 6: ALL ALTERNATIVE DESIGN COMPARISONS
   A3: Low Power / Large GS Dish (Pt=0.10 W, Dtx=0.15 m, Drx=0.90 m)   73.18   38.34   24.59    8.14
 
 >> Max Tolerable Rain Rate at P1 (Margin >= 0 dB):
-  F1: 31.15 GHz QPSK (Baseline)   : >60 mm/h (P.618)
-  F2: 31.15 GHz 16QAM             : ~55 mm/h (P.618)
-  F3: 38.50 GHz QPSK              : ~46 mm/h (P.618)
-  F4: 2.15 GHz QPSK (HIBS Sub-6)  : >60 mm/h (P.618)
+  F1: 31.15 GHz QPSK (Baseline)   : >60 mm/h (P.618-approx.)
+  F2: 31.15 GHz 16QAM             : ~55 mm/h (P.618-approx.)
+  F3: 38.50 GHz QPSK              : ~46 mm/h (P.618-approx.)
+  F4: 2.15 GHz QPSK (Sub-6 Benchmark): >60 mm/h (P.618-approx.)
   F1: 31.15 GHz QPSK              : ~43 mm/h (Uniform layer)
 
 >> Coverage Footprint Radii Around P1 (H = 20 km, h_GS = 0.66 km):

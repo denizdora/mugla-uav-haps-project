@@ -70,7 +70,7 @@ function LB = calc_link_budget(cfg, geom, rain_rate_mmh, P)
         'FSPL unit-consistency check failed.');
     L_FS_dB = L_FS_exact_dB;
 
-    %% 4. Rain Attenuation: BOTH Uniform-Layer & ITU-R P.618 Reduction Models
+    %% 4. Rain Attenuation: Uniform-Layer & P.618-Based Path-Reduction Approx.
     % Specific rain attenuation gamma_r = k * R^alpha [dB/km] (ITU-R P.838-3)
     if rain_rate_mmh > 0
         gamma_r_dB_km = cfg.kr * (rain_rate_mmh ^ cfg.ar);
@@ -81,7 +81,12 @@ function LB = calc_link_budget(cfg, geom, rain_rate_mmh, P)
     % (a) Uniform-layer model (EE 563 RF Link Budgets, Slide 15)
     A_rain_unif_dB = gamma_r_dB_km * geom.L_rain_km;
 
-    % (b) ITU-R P.618 effective path-reduction factor for non-uniform rain cells
+    % (b) P.618-based horizontal path-reduction approximation (P.618-approx.):
+    %     NOTE: Applies ITU-R P.618's horizontal reduction factor r_0.01
+    %     (formally defined for the 0.01% exceedance rain rate R_0.01) to
+    %     arbitrary rain rates R, rather than running the full statistical
+    %     exceedance-probability method for Mugla. Always report alongside
+    %     the conservative uniform-layer bound above.
     if rain_rate_mmh > 0 && geom.L_rain_km > 0
         LG_km  = geom.L_rain_km * cosd(geom.el_sph_deg); % Horizontal projection [km]
         r_p618 = 1.0 / (1.0 + 0.78 * sqrt(LG_km * gamma_r_dB_km / cfg.f_GHz) ...

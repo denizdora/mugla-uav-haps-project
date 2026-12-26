@@ -46,10 +46,15 @@ function PW = calc_haps_power(Pt_feeder_W, P)
         plat_util_pct(i) = 100.0 * (P_payload_dc_W / P_avail);
         plat_pass(i)     = (P_payload_dc_W <= P_avail);
 
-        % Total aircraft night energy = flight power + comm payload power
-        P_total_W = P.platforms(i).P_flight_W + P_payload_dc_W;
-        plat_total_E_kWh(i) = (P_total_W * hp.t_night_h / hp.usable_dod) / 1000.0;
-        plat_total_m_kg(i)  = (plat_total_E_kWh(i) * 1000.0) / hp.batt_Wh_per_kg;
+        % Total aircraft night energy only when verified propulsion power is supplied
+        if isnan(P.platforms(i).P_flight_W)
+            plat_total_E_kWh(i) = NaN;
+            plat_total_m_kg(i)  = NaN;
+        else
+            P_total_W = P.platforms(i).P_flight_W + P_payload_dc_W;
+            plat_total_E_kWh(i) = (P_total_W * hp.t_night_h / hp.usable_dod) / 1000.0;
+            plat_total_m_kg(i)  = (plat_total_E_kWh(i) * 1000.0) / hp.batt_Wh_per_kg;
+        end
     end
 
     %% 4. Airship Propulsive Power Scaling vs. Stratospheric Wind Speed

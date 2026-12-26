@@ -67,6 +67,10 @@ function P = params_config()
     P.A_min_km  = 19.5;               % Lower altitude bound [km MSL]
     P.A_max_km  = 20.5;               % Upper altitude bound [km MSL]
 
+    % Minimum UAV access elevation requirement (mountainous Mugla terrain
+    % clearance & upward-patch off-boresight zenith control)
+    P.el_min_access_deg = 25.0;
+
     % Three candidate HAPS horizontal positions for Alternative Design study
     P.haps_positions(1).id     = 'P1';
     P.haps_positions(1).pos_km = [0.0, -25.0];
@@ -201,22 +205,24 @@ function P = params_config()
     F3.A_cloud_zenith_dB = 0.28;
     F3.name            = sprintf('%s: %.2f GHz %s', F3.id, F3.f_GHz, mod_label(F3.M));
 
-    % F4: 2.15 GHz (HIBS IMT 2110-2170 MHz) + QPSK
-    %   Practical larger dishes are used because wavelength is 14.5x longer
-    %   than at 31.15 GHz (demonstrates aperture-size vs. rain trade-off).
+    % F4: 2.15 GHz (HIBS IMT 2110-2170 MHz) + QPSK — Sub-6 BENCHMARK ONLY
+    %   NOTE: ITU RR 5.388A / Resolution 221 (Rev.WRC-23) identifies
+    %   2110-2170 MHz strictly for HIBS SERVICE (access) links to IMT user
+    %   terminals, NOT dedicated gateway/feeder links. Kept as a rain-immune
+    %   sub-6 GHz engineering benchmark (also requires huge dishes).
     F4 = F1;
     F4.id              = 'F4';
     F4.f_GHz           = 2.15;
-    F4.band_note       = 'WRC-23 / Res. 221 HIBS (2110-2170 MHz, operator/BTK)';
-    F4.D_tx_m          = 0.60;        % Much larger 60 cm HAPS dish (~19.8 dBi)
-    F4.D_rx_m          = 1.20;        % 1.20 m GS dish (~26.2 dBi)
+    F4.band_note       = 'Sub-6 Benchmark Only (Res. 221 2110-2170 MHz is service-link only, not feeder)';
+    F4.D_tx_m          = 0.60;        % Much larger 60 cm HAPS dish (~20.4 dBi)
+    F4.D_rx_m          = 1.20;        % 1.20 m GS dish (~26.8 dBi)
     F4.Ta_clear_K      = 25.0;        % Cooler clear sky at S-band [K]
     F4.kr              = 0.000084;    % Nearly zero rain attenuation
     F4.ar              = 1.050;
     F4.A_gas_zenith_dB = 0.03;
     F4.A_cloud_zenith_dB = 0.01;
     F4.L_point_dB      = 0.3;         % Broader beam -> easier pointing
-    F4.name            = sprintf('%s: %.2f GHz %s (HIBS Sub-6)', F4.id, F4.f_GHz, mod_label(F4.M));
+    F4.name            = sprintf('%s: %.2f GHz %s (Sub-6 Benchmark)', F4.id, F4.f_GHz, mod_label(F4.M));
 
     P.feeder_options = {F1, F2, F3, F4};
     P.feeder_base    = F1;
@@ -244,12 +250,15 @@ function P = params_config()
     P.aperture_options = {A1, A2, A3};
 
     %% 6. HAPS Communication Payload DC Power & Night-Energy Model
-    P.haps_pwr.pa_eff               = 0.25;  % Linearized PA drain efficiency at back-off
-    P.haps_pwr.P_rx_frontend_W      = 12.0;  % 4-ch access LNA + downconverter [W]
-    P.haps_pwr.P_baseband_mux_W     = 25.0;  % Demod, aggregation, FEC, feeder mod [W]
-    P.haps_pwr.P_gimbal_pointing_W  = 15.0;  % 2-axis feeder dish gimbal & tracking [W]
-    P.haps_pwr.P_thermal_ctrl_W     = 12.0;  % Stratospheric heaters/thermal mgmt [W]
-    P.haps_pwr.dcdc_eff             = 0.88;  % DC-DC power conversion efficiency
+    % NOTE: Non-PA subsystem values (12, 25, 15, 12 W) are ASSUMED
+    % class-level engineering estimates for a regenerative 4-channel relay,
+    % not vendor datasheet specifications.
+    P.haps_pwr.pa_eff               = 0.25;  % Assumed linearized PA drain efficiency at OBO
+    P.haps_pwr.P_rx_frontend_W      = 12.0;  % Assumed: 4-ch access LNA + downconverter [W]
+    P.haps_pwr.P_baseband_mux_W     = 25.0;  % Assumed: demod, agg, FEC, feeder mod [W]
+    P.haps_pwr.P_gimbal_pointing_W  = 15.0;  % Assumed: 2-axis feeder dish gimbal/tracking [W]
+    P.haps_pwr.P_thermal_ctrl_W     = 12.0;  % Assumed: stratospheric heaters/thermal mgmt [W]
+    P.haps_pwr.dcdc_eff             = 0.88;  % Assumed DC-DC power conversion efficiency
 
     % Night-time energy storage assumptions (EE 563 Week 4, Slide 22)
     P.haps_pwr.t_night_h            = 12.0;  % Design night duration [h]
@@ -267,7 +276,7 @@ function P = params_config()
     P.platforms(2).name              = 'Fixed-Wing HALE (Sunglider-class, Selected)';
     P.platforms(2).lift_type         = 'Aerodynamic';
     P.platforms(2).P_payload_avail_W = 300.0;
-    P.platforms(2).P_flight_W        = 500.0;
+    P.platforms(2).P_flight_W        = NaN;   % Unverified/multi-kW (78 m, 10-motor); payload-only battery reported
     P.platforms(2).R_sk_km           = 3.0;
     P.platforms(2).station_keeping   = 'Bounded loiter circle';
 

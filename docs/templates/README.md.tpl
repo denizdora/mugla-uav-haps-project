@@ -8,7 +8,7 @@ EE 563 course project designing and analyzing a two-hop **UAV → HAPS → Groun
 |---|---|
 | [`matlab/params_config.m`](matlab/params_config.m) | Central configuration file holding all editable inputs (positions, altitudes, frequencies, rain rates, RF chain, and HAPS platform limits). |
 | [`matlab/calc_geometry.m`](matlab/calc_geometry.m) | Flat- vs. spherical-Earth slant range, elevation/zenith angles, rain-layer path length, and propagation delay. |
-| [`matlab/calc_link_budget.m`](matlab/calc_link_budget.m) | Antenna-terminal reference-plane RF link budget (ITU-R P.618 and uniform-layer rain models, zero double-counting) with self-consistency assertions. |
+| [`matlab/calc_link_budget.m`](matlab/calc_link_budget.m) | Antenna-terminal reference-plane RF link budget (`P.618-approx.` and uniform-layer rain models, zero double-counting) with self-consistency assertions. |
 | [`matlab/calc_haps_power.m`](matlab/calc_haps_power.m) | Bottom-up HAPS payload DC power budget, {{T_NIGHT_H}} h / {{DOD_PCT}}% DoD night-time battery sizing, platform checks, and airship `v³` wind-drag curve. |
 | [`matlab/generate_docs.m`](matlab/generate_docs.m) | Auto-renders `README.md` and `docs/*.md` from `docs/templates/*.tpl` using `outputs/metrics.json`. |
 | [`matlab/run_all_analyses.m`](matlab/run_all_analyses.m) | Master script executing all 6 analysis phases, exporting tables & `metrics.json`, generating 7 figures (300 DPI), and rendering all Markdown docs. |
@@ -19,7 +19,7 @@ EE 563 course project designing and analyzing a two-hop **UAV → HAPS → Groun
 | `docs/templates/` | Editable Markdown templates with placeholder tokens replaced from `metrics.json`. |
 | [`docs/report_draft.md`](docs/report_draft.md) | Auto-generated 6–8 page technical report draft citing all live results and figures. |
 | [`docs/presentation_plan_2_students.md`](docs/presentation_plan_2_students.md) | Auto-generated 18-slide, 20-minute presentation plan split evenly between 2 students. |
-| [`docs/qa_and_defense_guide.md`](docs/qa_and_defense_guide.md) | Auto-generated proactive talking points, 22 likely instructor Q&As, and live MATLAB tweak cheat table. |
+| [`docs/qa_and_defense_guide.md`](docs/qa_and_defense_guide.md) | Auto-generated proactive talking points, 25 likely instructor Q&As, and live MATLAB tweak cheat table. |
 
 ## Quick Start (MATLAB)
 
@@ -40,8 +40,8 @@ EE 563 course project designing and analyzing a two-hop **UAV → HAPS → Groun
 
 ## Headline Results (Auto-Pulled from `outputs/metrics.json`)
 
-- **Selected Architecture:** Sunglider-class fixed-wing HALE HAPS at `{{P1_ID}} = {{P1_XY}}` km (`{{H_HAPS_KM}} km` MSL) · **{{F_ACCESS_GHZ}} GHz FDMA** access (`{{BTOT_FDMA_MHZ}} MHz` total) · **{{F1_GHZ}} GHz {{F1_MOD}}** feeder (`{{F1_ID}}`, `{{F1_BOCC_MHZ}} MHz` occupied, `{{A1_ID}}` dishes `{{F1_DTX_M}} m / {{F1_DRX_M}} m`).
-- **UAV 1–{{NUM_UAVS}} Access Margins:** `{{UAV_MRG_MIN_DB}}–{{UAV_MRG_MAX_DB}} dB` clear sky (vs. TDMA `+{{TDMA_PEN_DB}} dB` peak-power penalty).
-- **HAPS → GS Feeder Margins (`{{F1_ID}}`):** `{{F1_MRG_CLR_DB}} dB` clear · `{{F1_MRG_R15_DB}} dB` @ 15 mm/h · `{{F1_MRG_R50_P618_DB}} dB` @ 50 mm/h (ITU-R P.618).
-- **HAPS Payload DC Draw:** `{{A1_BUS_DC_W}} W` (`{{A1_SG_UTIL_PCT}}%` of Sunglider `{{SG_AVAIL_W}} W`), `{{A1_NIGHT_NOM_KWH}} kWh` (`{{A1_BATT_KG}} kg`) payload night battery.
-- **Usable 50 mm/h Storm Radius:** `{{R_LIM_F1_50_KM}} km` (`{{F1_ID}}`, {{F1_GHZ}} GHz) vs. `{{R_LIM_F3_50_KM}} km` (`{{F3_ID}}`, {{F3_GHZ}} GHz) — compared to `{{GEO_R_15_KM}} km` geometric `{{EL_TH1}}°` footprint.
+- **Selected Architecture:** Sunglider-class fixed-wing HALE HAPS at `{{P1_ID}} = {{P1_XY}}` km (`{{H_HAPS_KM}} km` MSL; meets `θ_min,access ≥ {{EL_MIN_ACCESS_DEG}}°`, SK `{{SK_UAV4_EL_MIN_DEG}}°`) · **{{F_ACCESS_GHZ}} GHz FDMA** access (`{{BTOT_FDMA_MHZ}} MHz` total) · **{{F1_GHZ}} GHz {{F1_MOD}}** feeder (`{{F1_ID}}`, `{{F1_BOCC_MHZ}} MHz` occupied, `{{A1_ID}}` dishes `{{F1_DTX_M}} m / {{F1_DRX_M}} m`).
+- **UAV 1–{{NUM_UAVS}} Access Margins:** `{{UAV_MRG_MIN_DB}}–{{UAV_MRG_MAX_DB}} dB` clear sky (`{{SK_UAV4_MRG_CLR_DB}} dB` SK worst-case; absorbs off-boresight patch roll-off & banking vs. TDMA `+{{TDMA_PEN_DB}} dB` peak-power penalty).
+- **HAPS → GS Feeder Margins (`{{F1_ID}}`):** `{{F1_MRG_CLR_DB}} dB` clear (`{{SK_GS_MRG_CLR_DB}} dB` SK) · `{{F1_MRG_R15_DB}} dB` @ 15 mm/h (`{{SK_GS_MRG_R15_DB}} dB` SK) · `{{F1_MRG_R50_P618_DB}} dB` @ 50 mm/h (`P.618-approx.`, `{{F1_MRG_R50_UNIF_DB}} dB` uniform).
+- **HAPS Payload DC Draw:** `{{A1_BUS_DC_W}} W` (`{{A1_SG_UTIL_PCT}}%` of Sunglider `{{SG_AVAIL_W}} W`; non-PA loads assumed class-level estimates), `{{A1_NIGHT_NOM_KWH}} kWh` (`{{A1_BATT_KG}} kg`) payload-only night battery.
+- **Usable 50 mm/h Storm Radius (`P.618-approx.`):** `{{R_LIM_F1_50_KM}} km` (`{{F1_ID}}`, {{F1_GHZ}} GHz) vs. `{{R_LIM_F3_50_KM}} km` (`{{F3_ID}}`, {{F3_GHZ}} GHz) — compared to `{{GEO_R_15_KM}} km` geometric `{{EL_TH1}}°` footprint.

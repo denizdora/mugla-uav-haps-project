@@ -8,7 +8,7 @@ EE 563 course project designing and analyzing a two-hop **UAV → HAPS → Groun
 |---|---|
 | [`matlab/params_config.m`](matlab/params_config.m) | Central configuration file holding all editable inputs (positions, altitudes, frequencies, rain rates, RF chain, and HAPS platform limits). |
 | [`matlab/calc_geometry.m`](matlab/calc_geometry.m) | Flat- vs. spherical-Earth slant range, elevation/zenith angles, rain-layer path length, and propagation delay. |
-| [`matlab/calc_link_budget.m`](matlab/calc_link_budget.m) | Antenna-terminal reference-plane RF link budget (ITU-R P.618 and uniform-layer rain models, zero double-counting) with self-consistency assertions. |
+| [`matlab/calc_link_budget.m`](matlab/calc_link_budget.m) | Antenna-terminal reference-plane RF link budget (`P.618-approx.` and uniform-layer rain models, zero double-counting) with self-consistency assertions. |
 | [`matlab/calc_haps_power.m`](matlab/calc_haps_power.m) | Bottom-up HAPS payload DC power budget, 12 h / 80% DoD night-time battery sizing, platform checks, and airship `v³` wind-drag curve. |
 | [`matlab/generate_docs.m`](matlab/generate_docs.m) | Auto-renders `README.md` and `docs/*.md` from `docs/templates/*.tpl` using `outputs/metrics.json`. |
 | [`matlab/run_all_analyses.m`](matlab/run_all_analyses.m) | Master script executing all 6 analysis phases, exporting tables & `metrics.json`, generating 7 figures (300 DPI), and rendering all Markdown docs. |
@@ -19,7 +19,7 @@ EE 563 course project designing and analyzing a two-hop **UAV → HAPS → Groun
 | `docs/templates/` | Editable Markdown templates with placeholder tokens replaced from `metrics.json`. |
 | [`docs/report_draft.md`](docs/report_draft.md) | Auto-generated 6–8 page technical report draft citing all live results and figures. |
 | [`docs/presentation_plan_2_students.md`](docs/presentation_plan_2_students.md) | Auto-generated 18-slide, 20-minute presentation plan split evenly between 2 students. |
-| [`docs/qa_and_defense_guide.md`](docs/qa_and_defense_guide.md) | Auto-generated proactive talking points, 22 likely instructor Q&As, and live MATLAB tweak cheat table. |
+| [`docs/qa_and_defense_guide.md`](docs/qa_and_defense_guide.md) | Auto-generated proactive talking points, 25 likely instructor Q&As, and live MATLAB tweak cheat table. |
 
 ## Quick Start (MATLAB)
 
@@ -40,8 +40,8 @@ EE 563 course project designing and analyzing a two-hop **UAV → HAPS → Groun
 
 ## Headline Results (Auto-Pulled from `outputs/metrics.json`)
 
-- **Selected Architecture:** Sunglider-class fixed-wing HALE HAPS at `P1 = [0, -25]` km (`20.0 km` MSL) · **2.55 GHz FDMA** access (`20.00 MHz` total) · **31.15 GHz QPSK** feeder (`F1`, `17.50 MHz` occupied, `A1` dishes `0.15 m / 0.45 m`).
-- **UAV 1–4 Access Margins:** `15.56–21.03 dB` clear sky (vs. TDMA `+6.35 dB` peak-power penalty).
-- **HAPS → GS Feeder Margins (`F1`):** `36.30 dB` clear · `22.55 dB` @ 15 mm/h · `6.10 dB` @ 50 mm/h (ITU-R P.618).
-- **HAPS Payload DC Draw:** `73.86 W` (`24.6%` of Sunglider `300 W`), `1.108 kWh` (`4.43 kg`) payload night battery.
-- **Usable 50 mm/h Storm Radius:** `34.0 km` (`F1`, 31.15 GHz) vs. `22.5 km` (`F3`, 38.50 GHz) — compared to `70.50 km` geometric `15°` footprint.
+- **Selected Architecture:** Sunglider-class fixed-wing HALE HAPS at `P1 = [0, -25]` km (`20.0 km` MSL; meets `θ_min,access ≥ 25°`, SK `27.68°`) · **2.55 GHz FDMA** access (`20.00 MHz` total) · **31.15 GHz QPSK** feeder (`F1`, `17.50 MHz` occupied, `A1` dishes `0.15 m / 0.45 m`).
+- **UAV 1–4 Access Margins:** `15.56–21.03 dB` clear sky (`14.85 dB` SK worst-case; absorbs off-boresight patch roll-off & banking vs. TDMA `+6.35 dB` peak-power penalty).
+- **HAPS → GS Feeder Margins (`F1`):** `36.30 dB` clear (`35.54 dB` SK) · `22.55 dB` @ 15 mm/h (`21.13 dB` SK) · `6.10 dB` @ 50 mm/h (`P.618-approx.`, `-5.09 dB` uniform).
+- **HAPS Payload DC Draw:** `73.86 W` (`24.6%` of Sunglider `300 W`; non-PA loads assumed class-level estimates), `1.108 kWh` (`4.43 kg`) payload-only night battery.
+- **Usable 50 mm/h Storm Radius (`P.618-approx.`):** `34.0 km` (`F1`, 31.15 GHz) vs. `22.5 km` (`F3`, 38.50 GHz) — compared to `70.50 km` geometric `15°` footprint.

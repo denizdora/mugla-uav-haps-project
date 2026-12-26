@@ -11,7 +11,7 @@
 
 ## Abstract
 
-This report designs and evaluates a two-hop UAV–HAPS–Ground Station (GS) communication architecture delivering real-time imagery from {{NUM_UAVS}} forest-fire monitoring UAVs operating over coverage-less terrain around Muğla, Türkiye, to the Muğla Fire Management Center via a High-Altitude Platform Station (HAPS) at {{H_HAPS_KM}} km altitude (Mean Sea Level, MSL). All calculations adhere to ITU Region 1 frequency allocations, strict RF link-budget reference-plane accounting (zero double-counting of aperture efficiency, feeder loss, or receiver noise figure), and joint platform power constraints. Using a heavily commented base-MATLAB simulation suite, the baseline configuration—a Sunglider-class solar fixed-wing HALE HAPS at position **{{P1_ID}}** (`{{P1_XY}}` km), an S-band **FDMA** access link at **{{F_ACCESS_GHZ}} GHz** ({{ACCESS_MOD}}, {{BTOT_FDMA_MHZ}} MHz total), and a **{{F1_GHZ}} GHz** feeder link ({{F1_MOD}}, {{F1_BOCC_MHZ}} MHz occupied)—achieves **{{UAV_MRG_MIN_DB}}–{{UAV_MRG_MAX_DB}} dB** access margins, **{{F1_MRG_CLR_DB}} dB** clear-sky feeder margin, **{{F1_MRG_R15_DB}} dB** moderate-rain (15 mm/h) margin, and **{{F1_MRG_R50_P618_DB}} dB** severe-storm (50 mm/h, ITU-R P.618) margin at a total payload DC draw of **{{A1_BUS_DC_W}} W** ({{A1_SG_UTIL_PCT}}% of available platform payload power). All alternative HAPS positions (**{{P1_ID}}–{{P3_ID}}**), frequency/modulation schemes (**{{F1_ID}}–{{F4_ID}}**), power/aperture configurations (**{{A1_ID}}–{{A3_ID}}**), and geometric versus link-budget-limited coverage boundaries are quantitatively compared.
+This report designs and evaluates a two-hop UAV–HAPS–Ground Station (GS) communication architecture delivering real-time imagery from {{NUM_UAVS}} forest-fire monitoring UAVs operating over coverage-less terrain around Muğla, Türkiye, to the Muğla Fire Management Center via a High-Altitude Platform Station (HAPS) at {{H_HAPS_KM}} km altitude (Mean Sea Level, MSL). All calculations adhere to ITU Region 1 frequency allocations, strict RF link-budget reference-plane accounting (zero double-counting of aperture efficiency, feeder loss, or receiver noise figure), and joint platform power constraints. Using a heavily commented base-MATLAB simulation suite, the baseline configuration—a Sunglider-class solar fixed-wing HALE HAPS at position **{{P1_ID}}** (`{{P1_XY}}` km, selected to satisfy a minimum UAV access elevation requirement of `θ_min,access ≥ {{EL_MIN_ACCESS_DEG}}°` over mountainous Muğla terrain), an S-band **FDMA** access link at **{{F_ACCESS_GHZ}} GHz** ({{ACCESS_MOD}}, {{BTOT_FDMA_MHZ}} MHz total), and a **{{F1_GHZ}} GHz** feeder link ({{F1_MOD}}, {{F1_BOCC_MHZ}} MHz occupied)—achieves **{{UAV_MRG_MIN_DB}}–{{UAV_MRG_MAX_DB}} dB** access margins (`{{SK_UAV4_MRG_CLR_DB}} dB` SK worst-case), **{{F1_MRG_CLR_DB}} dB** clear-sky feeder margin, **{{F1_MRG_R15_DB}} dB** moderate-rain (15 mm/h) margin, and **{{F1_MRG_R50_P618_DB}} dB** severe-storm (50 mm/h, **P.618-based path-reduction approximation**; `{{F1_MRG_R50_UNIF_DB}} dB` uniform-layer bound) margin at a total payload DC draw of **{{A1_BUS_DC_W}} W** ({{A1_SG_UTIL_PCT}}% of available platform payload power). All alternative HAPS positions (**{{P1_ID}}–{{P3_ID}}**), frequency/modulation schemes (**{{F1_ID}}–{{F4_ID}}**), power/aperture configurations (**{{A1_ID}}–{{A3_ID}}**), and geometric versus link-budget-limited coverage boundaries are quantitatively compared.
 
 ---
 
@@ -33,7 +33,7 @@ All altitudes share a single datum (**MSL**) to eliminate reference-height error
 * **UAV Patrol Locations** (all cruising at `h_UAV = {{H_UAV_KM}} km` MSL to clear ~1–1.5 km coastal ridges and smoke plumes):
 {{UAV_COORDS_BULLETS}}
 * **HAPS Nominal Altitude & ITU-R F.2439-0 Station-Keeping Cylinder:** nominal `H = {{H_HAPS_KM}} km` MSL, horizontal flight radius `R_HAPS = {{R_HAPS_KM}} km`, vertical bounds `A_min = {{A_MIN_KM}} km` to `A_max = {{A_MAX_KM}} km`.
-* **Candidate HAPS Horizontal Positions:** **{{P1_ID}}** `{{P1_XY}}` km (baseline, feeder-balanced), **{{P2_ID}}** `{{P2_XY}}` km (directly above Muğla GS), and **{{P3_ID}}** `{{P3_XY}}` km (over distant fire edge).
+* **Candidate HAPS Horizontal Positions:** **{{P1_ID}}** `{{P1_XY}}` km (baseline, meets `θ_min,access ≥ {{EL_MIN_ACCESS_DEG}}°` over mountainous terrain), **{{P2_ID}}** `{{P2_XY}}` km (directly above Muğla GS; storm-mode fallback), and **{{P3_ID}}** `{{P3_XY}}` km (over distant fire edge).
 
 ![Muğla operating area and vertical cross-section](../outputs/figures/fig1_scenario_geometry_mugla.png)
 
@@ -49,7 +49,7 @@ Every geometry call in `calc_geometry.m` cross-checks this against the inverse f
 
 **Key geometric findings:**
 * Flat-Earth slant-range error is small (≤ {{MAX_FLAT_ERR_ABS_PCT}}%) across the baseline geometry because elevation angles stay above {{MIN_EL_ALL_DEG}}°, but spherical-Earth geometry is used throughout for rigor and coverage-boundary accuracy.
-* Under **station-keeping cylinder extremes** at **{{P1_ID}}** (`R_HAPS = {{R_HAPS_KM}} km`, `A = {{A_MIN_KM}}–{{A_MAX_KM}} km`), UAV 4 slant range increases from `{{P1_UAV4_D_SPH_KM}}` to `{{SK_UAV4_D_MAX_KM}} km` (minimum elevation drops from `{{P1_UAV4_EL_DEG}}°` to `{{SK_UAV4_EL_MIN_DEG}}°`), and GS feeder range increases from `{{P1_GS_D_SPH_KM}}` to `{{SK_GS_D_MAX_KM}} km` (elevation drops from `{{P1_GS_EL_DEG}}°` to `{{SK_GS_EL_MIN_DEG}}°`).
+* Under **station-keeping cylinder extremes** at **{{P1_ID}}** (`R_HAPS = {{R_HAPS_KM}} km`, `A = {{A_MIN_KM}}–{{A_MAX_KM}} km`), UAV 4 slant range increases from `{{P1_UAV4_D_SPH_KM}}` to `{{SK_UAV4_D_MAX_KM}} km` (minimum elevation drops from `{{P1_UAV4_EL_DEG}}°` to `{{SK_UAV4_EL_MIN_DEG}}°`, still meeting `θ_min,access ≥ {{EL_MIN_ACCESS_DEG}}°`), and GS feeder range increases from `{{P1_GS_D_SPH_KM}}` to `{{SK_GS_D_MAX_KM}} km` (elevation drops from `{{P1_GS_EL_DEG}}°` to `{{SK_GS_EL_MIN_DEG}}°`). By contrast, **{{P2_ID}}** drops to `{{P2_SK_UAV4_EL_MIN_DEG}}°` at the station-keeping edge.
 * Notice the **rain-layer asymmetry** (`h_rain = {{H_RAIN_KM}} km`): UAVs at {{H_UAV_KM}} km traverse only `{{DH_RAIN_UAV_KM}} km` vertically (`L_rain = {{P1_UAV_LRAIN_MIN_KM}}–{{P1_UAV_LRAIN_MAX_KM}} km`), whereas the Muğla GS at {{H_GS_KM}} km traverses `{{DH_RAIN_GS_KM}} km` vertically (`L_rain = {{GS_LRAIN_MIN_KM}}–{{GS_LRAIN_MAX_KM}} km`).
 
 ---
@@ -65,13 +65,13 @@ Every geometry call in `calc_geometry.m` cross-checks this against the inverse f
 
 ### 2.2 Bottom-Up HAPS Communication Payload DC Power & Battery Sizing
 
-Total bus DC draw accounts for power amplifier drain efficiency (`η_PA = {{PA_EFF_PCT}}%` at output back-off), receiver front-end, baseband/muxing, 2-axis gimbal tracking, stratospheric thermal management, and DC-DC conversion (`η_DC = {{DCDC_EFF_PCT}}%`):
+Total bus DC draw accounts for power amplifier drain efficiency (`η_PA = {{PA_EFF_PCT}}%` at output back-off) and DC-DC conversion (`η_DC = {{DCDC_EFF_PCT}}%`). Non-PA subsystem values (`{{RX_FE_W}}, {{BB_MUX_W}}, {{GIMBAL_W}}, {{THERMAL_W}} W`) are **assumed class-level engineering estimates** for a 4-channel regenerative relay, not vendor datasheet specifications:
 
 {{TABLE_HAPS_POWER}}
 
 *Night-time energy sizing check (Week 4 Slide 22, {{T_NIGHT_H}} h night, {{DOD_PCT}}% usable DoD, {{BATT_WH_KG}} Wh/kg Li-ion):*
-* **Payload only ({{A1_ID}}):** $E_{\text{req}} = {{A1_BUS_DC_W}} \times {{T_NIGHT_H}} = {{A1_NIGHT_REQ_KWH}}\text{ kWh} \implies E_{\text{nom}} = {{A1_NIGHT_REQ_KWH}} / {{DOD_FRAC}} = {{A1_NIGHT_NOM_KWH}}\text{ kWh}$ (**{{A1_BATT_KG}} kg**).
-* **Full Sunglider-class aircraft ({{SG_FLIGHT_W}} W cruise + {{A1_BUS_DC_W}} W payload = {{SG_TOTAL_W}} W):** $E_{\text{nom}} = {{A1_SG_TOTAL_KWH}}\text{ kWh}$ (**{{A1_SG_TOTAL_KG}} kg**).
+* **Communication payload only ({{A1_ID}}):** $E_{\text{req}} = {{A1_BUS_DC_W}} \times {{T_NIGHT_H}} = {{A1_NIGHT_REQ_KWH}}\text{ kWh} \implies E_{\text{nom}} = {{A1_NIGHT_REQ_KWH}} / {{DOD_FRAC}} = {{A1_NIGHT_NOM_KWH}}\text{ kWh}$ (**{{A1_BATT_KG}} kg**).
+* *Propulsion note:* Full-aircraft battery sizing for a Sunglider-class HALE (~78 m wingspan, 10 electric motors) requires multi-kW proprietary propulsion power data outside the scope of this communication payload study and is therefore intentionally omitted.
 
 ![HAPS payload DC power budget and airship wind scaling](../outputs/figures/fig2_haps_power_and_wind.png)
 
@@ -85,7 +85,7 @@ Because **Türkiye belongs to ITU Region 1**, the WRC-19 **21.4–22 GHz** and *
 
 * **UAV → HAPS Access Link ({{F_ACCESS_GHZ}} GHz):** Inside **WRC-23 HIBS (2500–2690 MHz)** and **CEPT ECC/DEC/(22)07 (2500–2620 MHz)**. In Türkiye, operational deployment requires mobile-operator coordination and **BTK frequency assignment**. UAV C2 control links are kept separate (e.g., 5030–5091 MHz aeronautical mobile allocation / SHGM SHT-İHA rules).
 * **HAPS → GS Feeder Baseline {{F1_ID}} ({{F1_GHZ}} GHz):** Worldwide HAPS fixed-service band **31.0–31.3 GHz** (WRC-19 **Res. 167**), respecting out-of-band emission limits protecting passive Earth-exploration services in 31.3–31.8 GHz.
-* **Feeder Alternatives:** **{{F3_ID}}** uses **{{F3_GHZ}} GHz** (worldwide HAPS FS 38.0–39.5 GHz); **{{F4_ID}}** uses **{{F4_GHZ}} GHz** (WRC-23/Res. 221 HIBS 2110–2170 MHz).
+* **Feeder Alternatives:** **{{F3_ID}}** uses **{{F3_GHZ}} GHz** (worldwide HAPS FS 38.0–39.5 GHz). **{{F4_ID}}** (**{{F4_GHZ}} GHz**) is included **strictly as a rain-immune sub-6 GHz engineering benchmark**: under ITU RR **5.388A / Resolution 221 (Rev.WRC-23)**, `2110–2170 MHz` is identified **solely for HIBS service (access) links to IMT user terminals, not dedicated gateway/feeder links**, and it also requires impractical `{{F4_DTX_M}} m / {{F4_DRX_M}} m` dishes.
 
 ### 3.2 Symbol Rate, Bandwidth & FDMA vs. TDMA Comparison
 
@@ -113,7 +113,7 @@ All {{NUM_UAVS}} UAVs share `EIRP = {{UAV_EIRP_DBW}} dBW`, `G_r = {{HAPS_GR_DBI}
 
 {{TABLE_ACCESS_UAVS}}
 
-At {{F_ACCESS_GHZ}} GHz, even a severe 50 mm/h storm reduces UAV 4 margin by only **{{UAV4_RAIN_DROP_DB}} dB** ({{UAV4_MRG_CLR_DB}} → {{UAV4_MRG_R50_DB}} dB).
+At {{F_ACCESS_GHZ}} GHz, even a severe 50 mm/h storm reduces UAV 4 margin by only **{{UAV4_RAIN_DROP_DB}} dB** ({{UAV4_MRG_CLR_DB}} → {{UAV4_MRG_R50_DB}} dB). *Antenna pattern & Tx power note:* UAV 4 views the HAPS at `ζ = {{P1_UAV4_ZEN_DEG}}°` off zenith (SK edge ~62.3°), where a typical upward patch loses ~3–6 dB relative to boresight even before banking. Retaining **{{PT_UAV_W}} W** per UAV deliberately preserves headroom for this roll-off; if higher-gain tracking antennas were used, UAV Tx power could be reduced or modulation upgraded.
 
 ### 4.2 Detailed Line-by-Line Budgets (Worst-Case UAV 4 & Baseline Feeder {{F1_ID}})
 
@@ -131,13 +131,13 @@ As a UAV flies outward from HAPS nadir (`0 → {{X_SWEEP_MAX_KM}} km`), slant ra
 
 ![UAV position sweep: range, elevation and link margin](../outputs/figures/fig4_uav_position_sweep.png)
 
-### 5.2 Feeder Rainfall Impact: ITU-R P.618 vs. Uniform-Layer Model
+### 5.2 Feeder Rainfall Impact: P.618-Based Approximation vs. Uniform-Layer Model
 
-At {{F1_GHZ}} GHz (`{{P1_ID}}`, `L_rain = {{P1_GS_LRAIN_KM}} km`), rain both attenuates the signal and increases GS antenna noise temperature toward `T_m = {{F1_TM_RAIN_K}} K`:
+At {{F1_GHZ}} GHz (`{{P1_ID}}`, `L_rain = {{P1_GS_LRAIN_KM}} km`), rain both attenuates the signal and increases GS antenna noise temperature toward `T_m = {{F1_TM_RAIN_K}} K`. **Model caveat:** Our `P.618-approx.` applies ITU-R P.618's horizontal path-reduction factor $r_{0.01}$ (formally defined for the 0.01% exceedance rain rate $R_{0.01}$) across arbitrary rain rates $R$ rather than executing the full statistical exceedance-probability method for Muğla. Accordingly, both `P.618-approx.` and the conservative uniform-layer bound are reported side by side:
 
 {{TABLE_FEEDER_RAIN}}
 
-The conservative uniform-layer model assumes constant heavy rain across the entire {{P1_GS_LRAIN_KM}} km path and predicts outage above **{{F1_MAXR_UNIF}}**, whereas ITU-R P.618 path-reduction accounts for localized storm cells and maintains **{{F1_MRG_R50_P618_DB}} dB margin at 50 mm/h** (max tolerable rate: **{{F1_MAXR_P618}}**).
+The conservative uniform-layer model assumes constant heavy rain across the entire {{P1_GS_LRAIN_KM}} km path and predicts outage above **{{F1_MAXR_UNIF}}**, whereas the `P.618-approx.` path-reduction accounts for localized storm cells and maintains **{{F1_MRG_R50_P618_DB}} dB margin at 50 mm/h** (`{{SK_GS_MRG_R50_DB}} dB` SK worst-case; max tolerable rate: **{{F1_MAXR_P618}}**).
 
 ![Feeder rainfall impact and sky-noise rise](../outputs/figures/fig5_rain_impact_comparison.png)
 
@@ -160,13 +160,19 @@ Stratospheric propagation delay is sub-millisecond—orders of magnitude smaller
 
 {{TABLE_ALT_POSITIONS}}
 
+*Placement rationale:* On **pure worst-link RF margin**, **{{P2_ID}}** outperforms **{{P1_ID}}** (`{{P2_UAV4_MRG_DB}} dB` vs. `{{F1_MRG_R50_P618_DB}} dB` at 50 mm/h). **{{P1_ID}}** is retained as the baseline because mountainous Muğla terrain and patch off-boresight roll-off motivate **`θ_min,access ≥ {{EL_MIN_ACCESS_DEG}}°`**: **{{P1_ID}}** passes both nominally (`{{P1_UAV4_EL_DEG}}°`) and at the station-keeping edge (`{{SK_UAV4_EL_MIN_DEG}}°`), whereas **{{P2_ID}}** fails (`20.11°` nominal, `{{P2_SK_UAV4_EL_MIN_DEG}}°` SK edge). **{{P2_ID}}** serves as the recommended storm-mode fallback.
+
 **B. Feeder Frequency & Modulation Comparison (at {{P1_ID}}, {{A1_ID}}):**
 
 {{TABLE_ALT_FREQ_MOD}}
 
+*Note:* **{{F4_ID}}** is a non-compliant sub-6 GHz engineering benchmark only (Res. 221 allocates `2110–2170 MHz` strictly to HIBS service/access links, not feeder links).
+
 **C. Power vs. Aperture Comparison (at {{P1_ID}}, {{F1_GHZ}} GHz {{F1_MOD}}):**
 
 {{TABLE_ALT_APERTURE}}
+
+*Note:* **{{A2_ID}}** and **{{A3_ID}}** are **not** iso-(`EIRP + G_r`) trades (`{{A2_ID}}` adds `{{A2_NET_DELTA_DB}} dB` net; `{{A3_ID}}` adds `{{A3_NET_DELTA_DB}} dB` net). **{{A1_ID}}** (`{{F1_DRX_M}} m`, `θ_3dB ≈ {{A1_GS_HPBW_DEG}}°`) is kept as the compact portable/rooftop baseline for easier tracking and lower wind load, while **{{A3_ID}}** (`{{A3_DRX_M}} m`, `θ_3dB ≈ {{A3_GS_HPBW_DEG}}°`) is the recommended fixed-site upgrade.
 
 ![Alternative design comparisons matrix](../outputs/figures/fig6_alternative_designs_matrix.png)
 
@@ -187,8 +193,8 @@ Around **{{P1_ID}}** (`H = {{H_HAPS_KM}} km`, `h_GS = {{H_GS_KM}} km`), geometri
 
 ## 7. Conclusions & Recommendations
 
-1. **Selected Baseline (`{{P1_ID}} + Sunglider-class + {{F_ACCESS_GHZ}} GHz FDMA + {{F1_ID}} {{F1_GHZ}} GHz {{F1_MOD}} + {{A1_ID}}`):** Delivers {{RB_AGG_NET_MBPS}} Mbit/s net ({{RB_AGG_INFO_MBPS}} Mbit/s info) fire-monitoring imagery from all {{NUM_UAVS}} Muğla UAVs with **{{UAV_MRG_MIN_DB}}–{{UAV_MRG_MAX_DB}} dB** access margins, **{{F1_MRG_CLR_DB}} dB** clear-sky / **{{F1_MRG_R15_DB}} dB** moderate-rain / **{{F1_MRG_R50_P618_DB}} dB** severe-storm feeder margins, **{{TAU_P1_MIN_UAV_MS}}–{{TAU_MAX_MS}} ms** one-way propagation delay, and **{{A1_BUS_DC_W}} W** DC payload draw ({{A1_SG_UTIL_PCT}}% of available Sunglider-class power).
-2. **Adaptive Operational Upgrades:** For extreme storm seasons, repositioning the HAPS northward toward **{{P2_ID}}** (`{{P2_XY}}` km) adds **{{P2_MINUS_P1_R50_DB}} dB** storm margin at the GS while still keeping UAV 4 at `{{P2_UAV4_MRG_DB}} dB` margin. Alternatively, deploying **{{A3_ID}}** ({{A3_DRX_M}} m GS dish) gains **{{A3_MINUS_A1_MRG_DB}} dB** with lower HAPS DC draw ({{A3_BUS_DC_W}} W), or implementing **ACM** (switching {{F2_ID}} {{F2_MOD}} ↔ {{F1_ID}} {{F1_MOD}}) saves 50% bandwidth in clear sky while preserving storm availability.
+1. **Selected Baseline (`{{P1_ID}} + Sunglider-class + {{F_ACCESS_GHZ}} GHz FDMA + {{F1_ID}} {{F1_GHZ}} GHz {{F1_MOD}} + {{A1_ID}}`):** Delivers {{RB_AGG_NET_MBPS}} Mbit/s net ({{RB_AGG_INFO_MBPS}} Mbit/s info) fire-monitoring imagery from all {{NUM_UAVS}} Muğla UAVs while meeting `θ_min,access ≥ {{EL_MIN_ACCESS_DEG}}°` (nominal `{{P1_UAV4_EL_DEG}}°`, SK `{{SK_UAV4_EL_MIN_DEG}}°`), with **{{UAV_MRG_MIN_DB}}–{{UAV_MRG_MAX_DB}} dB** access margins (`{{SK_UAV4_MRG_CLR_DB}} dB` SK), **{{F1_MRG_CLR_DB}} dB** clear-sky / **{{F1_MRG_R15_DB}} dB** moderate-rain / **{{F1_MRG_R50_P618_DB}} dB** severe-storm feeder margins (`P.618-approx.`, `{{F1_MRG_R50_UNIF_DB}} dB` uniform bound), **{{TAU_P1_MIN_UAV_MS}}–{{TAU_MAX_MS}} ms** one-way propagation delay, and **{{A1_BUS_DC_W}} W** DC payload draw ({{A1_SG_UTIL_PCT}}% of available Sunglider-class power; non-PA loads assumed estimates).
+2. **Adaptive Operational Upgrades:** For extreme storm seasons (accepting lower UAV elevation), repositioning toward **{{P2_ID}}** (`{{P2_XY}}` km) raises worst-link margin from `{{F1_MRG_R50_P618_DB}} dB` to `{{P2_UAV4_MRG_DB}} dB` (`{{P2_MINUS_P1_R50_DB}} dB` at GS). For fixed-site GS installations, deploying **{{A3_ID}}** ({{A3_DRX_M}} m GS dish, `{{A3_GS_HPBW_DEG}}°` beamwidth) gains **{{A3_MINUS_A1_MRG_DB}} dB** with lower HAPS DC draw ({{A3_BUS_DC_W}} W), or implementing **ACM** (switching {{F2_ID}} {{F2_MOD}} ↔ {{F1_ID}} {{F1_MOD}}) saves 50% bandwidth in clear sky while preserving storm availability.
 3. **Key Takeaway:** Always separate regulatory band eligibility (Region 1 ≠ Region 2), platform energy balance, rain-layer noise physics, and link-budget margins from pure geometric footprints.
 
 ---
@@ -199,6 +205,6 @@ Around **{{P1_ID}}** (`H = {{H_HAPS_KM}} km`, `h_GS = {{H_GS_KM}} km`), geometri
 2. **ITU Radio Regulations**, No. 1.66A (HAPS definition), WRC-19 **Res. 167** (31.0–31.3 GHz), WRC-23 **Res. 221** (HIBS).
 3. **ITU-R Report F.2439-0 (2018):** Deployment and technical characteristics for HAPS fixed-service studies (station-keeping cylinder).
 4. **ITU-R P.525-5:** Calculation of free-space attenuation.
-5. **ITU-R P.838-3, P.839-4 & P.618:** Specific rain attenuation, rain height, and effective path-reduction prediction methods.
+5. **ITU-R P.838-3, P.839-4 & P.618:** Specific rain attenuation, rain height, and horizontal path-reduction factor (`P.618-approx.` used here).
 6. **G. Karabulut Kurt et al. (2021):** *A Vision and Framework for the High Altitude Platform Station (HAPS) Networks of the Future*, arXiv:2007.15088.
 7. **CEPT ECC/DEC/(22)07** & **SHGM SHT-İHA** (Türkiye UAV/BTK frequency assignment framework).

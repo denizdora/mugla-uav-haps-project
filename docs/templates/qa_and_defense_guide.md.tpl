@@ -12,8 +12,8 @@
 
 Mentioning these briefly *before* the instructor asks shows deep systems-engineering judgment and pre-empts the hardest defense questions.
 
-1. **Asymmetric Bottleneck Placement (`{{P1_ID}}` vs. 4-UAV Middle):**  
-   Call out explicitly on Slide 3 that `{{P1_ID}} = {{P1_XY}}` km is **not** the exact centroid of the {{NUM_UAVS}} UAVs (`{{UAV_CENTROID_XY}}` km) or their minimax center (`{{UAV_MINIMAX_XY}}` km). It is deliberately shifted north—nearly matching the 5-node centroid (`{{FIVE_NODE_CENTROID_XY}}` km) with Muğla GS—to keep the **{{F1_GHZ}} GHz feeder link** safely inside its **{{R_LIM_F1_50_KM}} km** 50 mm/h storm boundary even after a **{{R_HAPS_KM}} km** southern station-keeping drift (`{{SK_GS_X_MAX_KM}} km`).
+1. **Why `{{P1_ID}}` Over `{{P2_ID}}` (Explicit `θ_min,access ≥ {{EL_MIN_ACCESS_DEG}}°`):**  
+   Call out explicitly that on **pure worst-link RF margin**, `{{P2_ID}}` beats `{{P1_ID}}` (`{{P2_UAV4_MRG_DB}} dB` vs. `{{F1_MRG_R50_P618_DB}} dB` at 50 mm/h). We keep `{{P1_ID}}` because mountainous Muğla terrain and upward-patch roll-off motivate **`θ_min,access ≥ {{EL_MIN_ACCESS_DEG}}°`**: `{{P1_ID}}` passes both nominally (`{{P1_UAV4_EL_DEG}}°`) and at the station-keeping edge (`{{SK_UAV4_EL_MIN_DEG}}°`), whereas `{{P2_ID}}` fails (`20.11°`, SK `{{P2_SK_UAV4_EL_MIN_DEG}}°`). `{{P2_ID}}` is our storm-mode fallback.
 2. **Flat-Earth Error Sign Flip (Fixed `x` vs. Fixed `θ`):**  
    Point out on Slide 5 that our flat-Earth range *underestimates* spherical range (`{{P1_UAV4_FLAT_ERR_PCT}}%` for UAV 4 at `{{P1_ID}}`), whereas the course slides showed an *overestimate* (`+0.5%` at `θ = 30°`). Explain why: holding **horizontal arc `x` fixed** pulls the curved Earth surface *down* (increasing slant range), while holding **elevation angle `θ` fixed** lets the curved Earth drop away so the ray reaches altitude sooner.
 3. **ITU Region 1 Regulatory Trap:**  
@@ -24,19 +24,19 @@ Mentioning these briefly *before* the instructor asks shows deep systems-enginee
    Contrast the HAPS access receiver (sees warm Earth, `T_a = {{HAPS_TA_K}} K`, `T_sys = {{HAPS_TSYS_K}} K`, `G/T = {{HAPS_GOT_DB_K}} dB/K`) against the sky-looking Muğla GS dish (`T_a` jumps `{{F1_TA_CLR_K}} K → {{F1_TA_R15_K}} K` at 15 mm/h and `{{F1_TA_R50_K}} K` at 50 mm/h, adding an extra **`{{F1_GOT_RAIN_PEN_15_DB}} dB` `G/T` penalty** at 15 mm/h on top of rain attenuation).
 6. **Why `{{A1_PT_W}} W` RF Feeder Power Works at {{H_HAPS_KM}} km:**  
    Pre-empt skepticism on Slide 9 by noting a {{H_HAPS_KM}} km HAPS has ~**61 dB lower FSPL** than a 36,000 km GEO satellite (`{{P1_GS_D_SPH_KM}} km` vs. `~36,000 km`), so `{{A1_PT_W}} W` with compact `{{F1_DTX_M}} m / {{F1_DRX_M}} m` dishes still delivers `+{{F1_MRG_CLR_DB}} dB` clear-sky margin. Consequently, payload DC draw (`{{A1_BUS_DC_W}} W`) is dominated by **baseband, gimbal, Rx front-end, and thermal control**, not the PA (`{{A1_PA_DC_W}} W` DC).
-7. **Conservative Fire-Season Night Sizing:**  
-   Note on Slide 9 that Muğla's summer fire-season nights are ~**9.5–10 hours**, so our **{{T_NIGHT_H}}-hour** night-battery sizing (`{{A1_NIGHT_NOM_KWH}} kWh` / `{{A1_BATT_KG}} kg` payload battery; `{{A1_SG_TOTAL_KWH}} kWh` / `{{A1_SG_TOTAL_KG}} kg` total Sunglider-class) already builds in a healthy seasonal reserve.
+7. **Payload-Only Night Sizing & Assumed Loads:**  
+   Note on Slide 8 that Muğla's summer fire-season nights are ~**9.5–10 hours**, so our **{{T_NIGHT_H}}-hour** *payload-only* night-battery sizing (`{{A1_NIGHT_NOM_KWH}} kWh` / `{{A1_BATT_KG}} kg`) builds in seasonal reserve. Non-PA subsystem powers (`12, 25, 15, 12 W`) are **assumed class-level estimates**, and multi-kW 78 m / 10-motor Sunglider propulsion power is intentionally left out of the comm-payload budget.
 8. **Geometry ≠ Guaranteed Service Coverage:**  
    Close Slide 17 with the headline contrast from [fig7_coverage_boundaries.png](../outputs/figures/fig7_coverage_boundaries.png): the `θ_min = {{EL_TH1}}°` geometric radius is **{{GEO_R_15_KM}} km** (`{{GEO_A_15_KM2}} km²`), while the **50 mm/h usable link radius** shrinks to **{{R_LIM_F1_50_KM}} km ({{F1_ID}}, {{F1_GHZ}} GHz)** and **{{R_LIM_F3_50_KM}} km ({{F3_ID}}, {{F3_GHZ}} GHz)**.
 
 ---
 
-## 2. Likely Instructor Questions & Model Answers (22 Q&As)
+## 2. Likely Instructor Questions & Model Answers (25 Q&As)
 
 ### A. Geometry & Placement (Student 1)
 
-**Q1. Why did you place the HAPS at `{{P1_XY}}` km instead of the middle of the {{NUM_UAVS}} UAVs?**  
-*Model Answer:* The exact {{NUM_UAVS}}-UAV centroid is `{{UAV_CENTROID_XY}}` km (`{{UAV_CENTROID_GS_KM}} km` from GS) and the minimax center is `{{UAV_MINIMAX_XY}}` km (`{{UAV_MINIMAX_GS_KM}} km` from GS). Our two links are strongly asymmetric: the {{F_ACCESS_GHZ}} GHz UAV links are rain-immune with **{{UAV_MRG_MIN_DB}}–{{UAV_MRG_MAX_DB}} dB** surplus margin, while the **{{F1_GHZ}} GHz feeder link** is the bottleneck with a **{{R_LIM_F1_50_KM}} km** storm limit (50 mm/h, P.618). Placing `{{P1_ID}}` at `{{P1_XY}}` km keeps the GS at `{{P1_GS_X_KM}} km`—and still `{{SK_GS_X_MAX_KM}} km` under worst-case {{R_HAPS_KM}} km southern station-keeping drift—while keeping all {{NUM_UAVS}} UAVs above `{{P1_UAV_EL_MIN_DEG}}°` elevation.
+**Q1. Why keep `{{P1_ID}}` when `{{P2_ID}}` has a higher worst-link margin (`{{P2_UAV4_MRG_DB}} dB` vs. `{{F1_MRG_R50_P618_DB}} dB`)?**  
+*Model Answer:* On pure link margin in a 50 mm/h storm, `{{P2_ID}}` indeed wins (`{{P2_UAV4_MRG_DB}} dB` vs. `{{F1_MRG_R50_P618_DB}} dB` for `{{P1_ID}}` under `P.618-approx.`). However, over mountainous Muğla terrain and with an upward UAV patch antenna, we enforce **`θ_min,access ≥ {{EL_MIN_ACCESS_DEG}}°`**. `{{P1_ID}}` passes both nominally (`{{P1_UAV4_EL_DEG}}°`) and at the station-keeping edge (`{{SK_UAV4_EL_MIN_DEG}}°`), while `{{P2_ID}}` fails (`20.11°` nominal, `{{P2_SK_UAV4_EL_MIN_DEG}}°` SK edge). Thus `{{P1_ID}}` is the baseline and `{{P2_ID}}` is the storm-mode fallback.
 
 **Q2. Why is your flat-Earth error negative (`{{P1_UAV4_FLAT_ERR_PCT}}%`), when the lecture slides showed a positive overestimate (`+0.5%`)?**  
 *Model Answer:* It depends on what is held fixed. The slides held **elevation angle `θ`** fixed (e.g., `30°`), where flat Earth ignores the Earth curving away and **overestimates** slant range (`+0.465%` at 20 km). Our `calc_geometry.m` holds **horizontal ground arc `x`** fixed, where Earth curvature drops the lower terminal relative to the HAPS tangent plane, slightly increasing true slant range—so flat Earth **underestimates** it (`{{P1_UAV4_FLAT_ERR_PCT}}%` for UAV 4 at `{{P1_ID}}`, `{{P2_UAV4_FLAT_ERR_PCT}}%` at `{{P2_ID}}`).
@@ -44,11 +44,10 @@ Mentioning these briefly *before* the instructor asks shows deep systems-enginee
 **Q3. Why is using MSL everywhere so important here?**  
 *Model Answer:* Muğla GS sits at `{{H_GS_KM}} km` MSL, the UAVs fly at `{{H_UAV_KM}} km` MSL, the rain height is `{{H_RAIN_KM}} km` MSL, and the HAPS is at `{{H_HAPS_KM}} km` MSL. Mixing AGL and MSL would distort both vertical separation `Δh` and rain-layer thickness `L_rain`—especially critical for the UAVs, which only sit `{{DH_RAIN_UAV_KM}} km` below `h_rain`.
 
-**Q4. How much does the ITU-R F.2439-0 station-keeping cylinder change your worst-case geometry?**  
+**Q4. How much does the ITU-R F.2439-0 station-keeping cylinder change your worst-case geometry and margins?**  
 *Model Answer:* With `R_HAPS = {{R_HAPS_KM}} km` and `A = {{A_MIN_KM}}–{{A_MAX_KM}} km` around `{{P1_ID}}`:
-* UAV 4 range grows `{{P1_UAV4_D_SPH_KM}} → {{SK_UAV4_D_MAX_KM}} km` and elevation drops `{{P1_UAV4_EL_DEG}}° → {{SK_UAV4_EL_MIN_DEG}}°`.
-* Muğla GS range grows `{{P1_GS_D_SPH_KM}} → {{SK_GS_D_MAX_KM}} km` and elevation drops `{{P1_GS_EL_DEG}}° → {{SK_GS_EL_MIN_DEG}}°`.  
-That adds `< 0.7 dB` of extra FSPL, which our `{{UAV4_MRG_CLR_DB}} dB` access and `{{F1_MRG_R50_P618_DB}} dB` storm feeder margins easily absorb.
+* UAV 4 range grows `{{P1_UAV4_D_SPH_KM}} → {{SK_UAV4_D_MAX_KM}} km`, elevation drops `{{P1_UAV4_EL_DEG}}° → {{SK_UAV4_EL_MIN_DEG}}°`, and clear margin drops `{{UAV4_MRG_CLR_DB}} → {{SK_UAV4_MRG_CLR_DB}} dB`.
+* Muğla GS range grows `{{P1_GS_D_SPH_KM}} → {{SK_GS_D_MAX_KM}} km`, elevation drops `{{P1_GS_EL_DEG}}° → {{SK_GS_EL_MIN_DEG}}°`; feeder margin moves `{{F1_MRG_CLR_DB}} → {{SK_GS_MRG_CLR_DB}} dB` (clear), `{{F1_MRG_R15_DB}} → {{SK_GS_MRG_R15_DB}} dB` (15 mm/h), and `{{F1_MRG_R50_P618_DB}} → {{SK_GS_MRG_R50_DB}} dB` (50 mm/h `P.618-approx.`).
 
 ---
 
@@ -66,8 +65,8 @@ That adds `< 0.7 dB` of extra FSPL, which our `{{UAV4_MRG_CLR_DB}} dB` access an
 **Q8. Why does increasing feeder RF power in `{{A2_ID}}` ({{A2_PT_W}} W vs. {{A1_PT_W}} W in `{{A1_ID}}`) only increase total payload DC by {{A2_MINUS_A1_DC_W}} W?**  
 *Model Answer:* Because `{{A1_PT_W}} W` RF at `η_PA = {{PA_EFF_PCT}}%` (post output back-off) draws only `{{A1_PA_DC_W}} W` DC, while `{{A2_PT_W}} W` draws `{{A2_PA_DC_W}} W` DC. Divided by the `{{DCDC_EFF_PCT}}%` DC-DC converter efficiency, total bus power rises by **`{{A2_MINUS_A1_DC_W}} W`** (**`{{A1_BUS_DC_W}} W → {{A2_BUS_DC_W}} W`**). The dominant DC loads are baseband/mux (`{{BB_MUX_W}} W`), gimbal (`{{GIMBAL_W}} W`), Rx front-end (`{{RX_FE_W}} W`), and thermal control (`{{THERMAL_W}} W`).
 
-**Q9. What about winter nights or battery aging?**  
-*Model Answer:* At Muğla's latitude (`{{GS_LAT_DEG}}° N`), summer fire-season nights are ~9.5–10 h, while winter nights can reach ~14.5 h. Using `{{T_NIGHT_H}} h` at `{{DOD_PCT}}%` usable DoD gives `{{A1_NIGHT_NOM_KWH}} kWh` (**{{A1_BATT_KG}} kg**) for the payload (`{{A1_SG_TOTAL_KWH}} kWh` / `{{A1_SG_TOTAL_KG}} kg` total aircraft). Increasing `t_night_h` to `14.5` raises payload battery mass proportionally, and end-of-life battery fade requires an extra ~15–20% cell-capacity reserve.
+**Q9. What about winter nights, battery aging, or total aircraft propulsion power?**  
+*Model Answer:* At Muğla's latitude (`{{GS_LAT_DEG}}° N`), summer fire-season nights are ~9.5–10 h, while winter nights can reach ~14.5 h. Using `{{T_NIGHT_H}} h` at `{{DOD_PCT}}%` usable DoD gives `{{A1_NIGHT_NOM_KWH}} kWh` (**{{A1_BATT_KG}} kg**) for the **communication payload only** (non-PA subsystem loads are assumed class-level estimates). Total aircraft battery mass for a 78 m, 10-motor Sunglider-class HALE depends on multi-kW proprietary propulsion power and is outside our payload budget. End-of-life fade requires an extra ~15–20% cell reserve.
 
 ---
 
@@ -118,8 +117,17 @@ already refers all receiver losses and noise **back to the antenna terminal**. T
 **Q19. Why does heavy rain barely affect UAV 4 (`-{{UAV4_RAIN_DROP_DB}} dB`) yet hit the Muğla GS with `{{F1_AR_R50_P618_DB}} dB` attenuation?**  
 *Model Answer:* Two compounding reasons: (1) **Frequency**—at `{{F_ACCESS_GHZ}} GHz` wavelengths are much larger than raindrops (`γ_r ≈ {{UAV_GAMMA50_DB_KM}} dB/km` at 50 mm/h), whereas at `{{F1_GHZ}} GHz` `γ_r = {{F1_GAMMA50_DB_KM}} dB/km`; and (2) **Rain-layer path length**—UAV 4 cruises at `{{H_UAV_KM}} km` (only `{{DH_RAIN_UAV_KM}} km` below `h_rain = {{H_RAIN_KM}} km`, giving `L_rain = {{P1_UAV4_LRAIN_KM}} km`), while Muğla GS sits at `{{H_GS_KM}} km` (full `{{DH_RAIN_GS_KM}} km` column, giving `L_rain = {{P1_GS_LRAIN_KM}} km`).
 
-**Q20. Why do ITU-R P.618 and the Uniform-Layer model disagree at 50 mm/h?**  
-*Model Answer:* The uniform-layer formula assumes a torrential `50 mm/h` cloudburst fills the *entire* `{{P1_GS_LRAIN_KM}} km` slant path simultaneously (`{{F1_AR_R50_UNIF_DB}} dB` loss → `{{F1_MRG_R50_UNIF_DB}} dB` margin). In reality, intense convective rain cells are narrower than the slant path, so **ITU-R P.618** applies an effective path-reduction factor, yielding `{{F1_AR_R50_P618_DB}} dB` loss (`{{F1_MRG_R50_P618_DB}} dB` margin). We report **both** so the conservative worst-case bound (`{{F1_MAXR_UNIF}}` uniform) is visible alongside P.618 (`{{F1_MAXR_P618}}`).
+**Q20. Why do your `P.618-approx.` and Uniform-Layer rain models disagree at 50 mm/h?**  
+*Model Answer:* The uniform-layer formula assumes `50 mm/h` fills the *entire* `{{P1_GS_LRAIN_KM}} km` slant path simultaneously (`{{F1_AR_R50_UNIF_DB}} dB` → `{{F1_MRG_R50_UNIF_DB}} dB`). Our `P.618-approx.` applies ITU-R P.618's horizontal path-reduction factor $r_{0.01}$ (formally defined for the 0.01% exceedance rate $R_{0.01}$) to arbitrary rain rates $R$, yielding `{{F1_AR_R50_P618_DB}} dB` (`{{F1_MRG_R50_P618_DB}} dB`). Because it is not the full statistical `R_0.01` exceedance calculation for Muğla, we explicitly call it a **P.618-based approximation** and report **both** bounds.
+
+**Q23. Why not use `{{F4_ID}}` (2.15 GHz)? It keeps ~35 dB margin in 50 mm/h rain!**  
+*Model Answer:* Primarily for **regulatory reasons**: under ITU RR **5.388A / Resolution 221 (Rev.WRC-23)**, `2110–2170 MHz` is identified **strictly for HIBS service (access) links to IMT user terminals, NOT dedicated gateway/feeder links**. Secondarily, the 14.5× longer wavelength demands impractical `{{F4_DTX_M}} m / {{F4_DRX_M}} m` dishes. We keep `{{F4_ID}}` strictly as a sub-6 GHz engineering benchmark.
+
+**Q24. Does the UAV upward patch really deliver 6 dBi at 59° off zenith? And why 2 W per UAV?**  
+*Model Answer:* No—UAV 4 views the HAPS at `ζ = {{P1_UAV4_ZEN_DEG}}°` off zenith (~62.3° at SK edge), where a typical patch antenna drops ~3–6 dB relative to boresight, plus banking loss. Our **`{{UAV4_MRG_CLR_DB}} dB` margin** (`{{SK_UAV4_MRG_CLR_DB}} dB` SK) absorbs that roll-off comfortably. Keeping `{{PT_UAV_W}} W` per UAV buys that intentional safety margin; with a higher-gain/gimbaled antenna, Tx power could be reduced (e.g., to 0.5 W) or traded for higher-order modulation.
+
+**Q25. `{{A3_ID}}` beats `{{A1_ID}}` on both margin (`{{A3_MINUS_A1_MRG_DB}} dB`) and DC power—why keep `{{A1_ID}}`? And are `{{A1_ID}}–{{A3_ID}}` iso-(`EIRP+Gr`)?**  
+*Model Answer:* No—`{{A2_ID}}` and `{{A3_ID}}` are **not** constant-(`EIRP + G_r`) trades: `{{A2_ID}}` adds `{{A2_NET_DELTA_DB}} dB` net and `{{A3_ID}}` adds `{{A3_NET_DELTA_DB}} dB` net. We keep `{{A1_ID}}` (`{{F1_DRX_M}} m` GS dish) as the compact portable/rooftop baseline because its beamwidth (`θ_3dB ≈ {{A1_GS_HPBW_DEG}}°`) is **2× wider** than `{{A3_ID}}` (`{{A3_DRX_M}} m`, `{{A3_GS_HPBW_DEG}}°`), giving 4× lower wind load and easier HAPS tracking. `{{A3_ID}}` is the recommended fixed-site pedestal upgrade.
 
 **Q21. If a 50 mm/h storm hits Muğla and `{{P1_ID}}` loses margin under uniform rain, how would you mitigate it?**  
 *Model Answer:* Four concrete options supported by our MATLAB results:
